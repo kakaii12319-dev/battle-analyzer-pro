@@ -1,1 +1,134 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Analyzer Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101322;color:white;font-family:Arial,sans-serif;padding:18px}
+h1{color:#a78bfa;text-align:center}
+.card{background:#1c2235;padding:16px;border-radius:15px;margin:14px 0}
+label{display:block;margin:12px 0 6px;color:#c4b5fd}
+input{width:100%;padding:13px;border:1px solid #555;background:#101322;color:white;border-radius:9px;font-size:17px}
+button{border:0;border-radius:10px;padding:13px;background:#7c3aed;color:white;font-weight:bold;font-size:16px;margin:5px 0}
+button:active{opacity:.8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.score{font-size:27px;font-weight:bold;text-align:center}
+.timer{font-size:42px;text-align:center;color:#facc15;font-weight:bold}
+.result{background:#302653;padding:14px;border-radius:10px;margin-top:12px;line-height:1.6}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<h1>⚔️ Battle Analyzer Pro</h1>
+<p style="text-align:center">Painel de batalha TikTok</p>
+
+<div class="card">
+<h3>📡 Acompanhamento</h3>
+<label>Perfil público</label>
+<input id="perfil" value="jvdo71">
+<p id="status">Servidor ainda não conectado. Modo manual disponível.</p>
+</div>
+
+<div class="card">
+<h3>🏆 Placar da batalha</h3>
+<div class="grid">
+<div>
+<label>Meu lado</label>
+<input id="meu" type="number" value="0">
+<div class="score" id="s1">0</div>
+</div>
+<div>
+<label>Adversário</label>
+<input id="inimigo" type="number" value="0">
+<div class="score" id="s2">0</div>
+</div>
+</div>
+<p id="diferenca">Diferença: 0 pontos</p>
+</div>
+
+<div class="card">
+<h3>⏱️ Cronômetro</h3>
+<div class="timer" id="tempo">05:00</div>
+<button onclick="iniciar()">Iniciar</button>
+<button onclick="pausar()">Pausar</button>
+<button onclick="resetar()">Reiniciar</button>
+<p id="alerta">Aguardando início...</p>
+</div>
+
+<div class="card">
+<h3>🎁 Calculadora de presentes</h3>
+<label>Seu limite de moedas</label>
+<input id="limite" type="number" placeholder="Ex.: 1000">
+<label>Moedas por presente</label>
+<input id="custo" type="number" value="100">
+<label>Pontos que esse presente gera</label>
+<input id="pontos" type="number" value="100">
+<button onclick="calcular()">Calcular combinação</button>
+<div class="result" id="resultado">Informe seu limite para calcular.</div>
+</div>
+
+<div class="card">
+<h3>⚡ Estratégia B — Combinação</h3>
+<p>O painel calcula quantos presentes cabem no seu limite e estima os pontos.</p>
+<small>Os valores são estimativas. Confira os pontos reais na LIVE antes de enviar presentes.</small>
+</div>
+
+<script>
+let segundos=300,intervalo=null;
+function placar(){
+let a=Number(document.getElementById('meu').value)||0;
+let b=Number(document.getElementById('inimigo').value)||0;
+document.getElementById('s1').textContent=a.toLocaleString('pt-BR');
+document.getElementById('s2').textContent=b.toLocaleString('pt-BR');
+document.getElementById('diferenca').textContent=
+a>=b?'Você está na frente por '+(a-b)+' pontos':'Faltam '+(b-a)+' pontos para virar';
+}
+document.getElementById('meu').addEventListener('input',placar);
+document.getElementById('inimigo').addEventListener('input',placar);
+function mostrarTempo(){
+let m=Math.floor(segundos/60),s=segundos%60;
+document.getElementById('tempo').textContent=
+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function iniciar(){
+if(intervalo)return;
+intervalo=setInterval(()=>{
+if(segundos>0)segundos--;
+mostrarTempo();
+if(segundos===15)document.getElementById('alerta').textContent='⚠️ FALTAM 15 SEGUNDOS!';
+if(segundos===5)document.getElementById('alerta').textContent='🚨 FALTAM 5 SEGUNDOS!';
+if(segundos===0){
+pausar();
+document.getElementById('alerta').textContent='🏁 TEMPO ENCERRADO!';
+}
+},1000);
+}
+function pausar(){clearInterval(intervalo);intervalo=null;}
+function resetar(){
+pausar();segundos=300;mostrarTempo();
+document.getElementById('alerta').textContent='Aguardando início...';
+}
+function calcular(){
+let limite=Number(document.getElementById('limite').value);
+let custo=Number(document.getElementById('custo').value);
+let pontos=Number(document.getElementById('pontos').value);
+if(!limite||!custo||!pontos||limite<0||custo<=0||pontos<=0){
+document.getElementById('resultado').textContent='Preencha os valores corretamente.';
+return;
+}
+let qtd=Math.floor(limite/custo);
+let gasto=qtd*custo;
+let total=qtd*pontos;
+document.getElementById('resultado').innerHTML=
+'🎁 Presentes: <b>'+qtd+'</b><br>'+
+'🪙 Moedas utilizadas: <b>'+gasto+'</b><br>'+
+'🪙 Moedas restantes: <b>'+(limite-gasto)+'</b><br>'+
+'⭐ Pontos estimados: <b>'+total+'</b>';
+}
+mostrarTempo();placar();
+</script>
+</body>
+</html>
