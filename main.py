@@ -23,6 +23,7 @@ client = None
 task = None
 events = []
 score = 0
+
 battle_hosts = {}
 battle_scores = {}
 
@@ -65,18 +66,27 @@ def numero_seguro(valor):
         return 0
 
 
+def obter_id(usuario):
+    return str(
+        getattr(usuario, "user_id_str", None)
+        or getattr(usuario, "user_id", None)
+        or getattr(usuario, "anchor_id_str", None)
+        or ""
+    )
+
+
 def atualizar_pontuacoes(armies):
     global battle_scores
 
     for chave, army in colecao_para_lista(armies):
+        army = getattr(army, "value", army)
+
         uid = str(chave or "")
 
         if not uid:
-            uid = str(
-                getattr(army, "host_id", None)
-                or getattr(army, "user_id", None)
-                or getattr(army, "anchor_id", None)
-                or ""
+            uid = (
+                obter_id(army)
+                or str(getattr(army, "host_id", "") or "")
             )
 
         if not uid:
@@ -85,9 +95,62 @@ def atualizar_pontuacoes(armies):
         pontos = getattr(army, "host_score", None)
 
         if pontos is None:
+            user_army = getattr(army, "user_army", None)
+
+            if user_army:
+                pontos = getattr(user_army, "score", None)
+
+        if pontos is None:
             pontos = getattr(army, "score", 0)
 
         battle_scores[uid] = numero_seguro(pontos)
+
+
+def atualizar_pontuacoes_equipes(team_armies):
+    global battle_scores
+
+    equipes_lidas = []
+
+    for chave, team in colecao_para_lista(team_armies):
+        team = getattr(team, "value", team)
+
+        total = numero_seguro(
+            getattr(team, "team_total_score", 0)
+        )
+
+        usuarios = getattr(team, "team_users", None) or []
+
+        ids = []
+
+        for _, usuario in colecao_para_lista(usuarios):
+            usuario = getattr(usuario, "value", usuario)
+
+            uid = obter_id(usuario)
+
+            if not uid:
+                user = getattr(usuario, "user", None)
+                if user:
+                    uid = obter_id(user)
+
+            if uid:
+                ids.append(uid)
+
+        equipes_lidas.append({
+            "team_id": str(
+                getattr(team, "team_id", chave or "")
+            ),
+            "score": total,
+            "users": ids
+        })
+
+        for uid in ids:
+            if uid in battle_hosts:
+                battle_scores[uid] = total
+
+    registrar_evento({
+        "type": "team_scores",
+        "teams": equipes_lidas
+    })
 
 
 def atualizar_placar_batalha():
@@ -102,11 +165,6 @@ def atualizar_placar_batalha():
     if meu_id is None:
         status["battle_my_score"] = None
         status["battle_opponent_score"] = None
-
-        if battle_hosts:
-            status["battle_opponent"] = next(
-                iter(battle_hosts.values())
-            ).get("nickname")
 
         return
 
@@ -156,7 +214,7 @@ async def connect(data: dict):
     global battle_hosts, battle_scores, events
 
     username = data.get(
-        "username", "jvdo71"
+        "username", "gabilyofc"
     ).replace("@", "").strip()
 
     if not username:
@@ -233,18 +291,16 @@ async def connect(data: dict):
         battle_hosts = {}
         battle_scores = {}
 
-        for wrapper in (
-            getattr(event, "anchors_info", None) or []
-        ):
+        anchors = getattr(event, "anchors_info", None) or []
+
+        for _, wrapper in colecao_para_lista(anchors):
             info = getattr(wrapper, "value", wrapper)
             user = getattr(info, "user", None)
 
             if not user:
                 continue
 
-            uid = str(
-                getattr(user, "user_id", "") or ""
-            )
+            uid = obter_id(user)
 
             if not uid:
                 continue
@@ -274,9 +330,14 @@ async def connect(data: dict):
 
     @client.on(LinkMicArmiesEvent)
     async def on_armies(event):
-        armies = getattr(event, "armies", None)
+        atualizar_pontuacoes(
+            getattr(event, "armies", None)
+        )
 
-        atualizar_pontuacoes(armies)
+        atualizar_pontuacoes_equipes(
+            getattr(event, "team_armies", None)
+        )
+
         atualizar_placar_batalha()
 
         registrar_evento({
