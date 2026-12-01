@@ -1,7 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from TikTokLive import TikTokLiveClient
-from TikTokLive.events import ConnectEvent, GiftEvent, CommentEvent
+from TikTokLive.events import (
+    ConnectEvent,
+    GiftEvent,
+    CommentEvent,
+    LinkMicBattleEvent,
+    LinkMicArmiesEvent
+)
 import asyncio
 
 app = FastAPI(title="Battle Analyzer Pro")
@@ -17,29 +23,79 @@ client = None
 task = None
 events = []
 score = 0
+battle_hosts = {}
+battle_scores = {}
 
 status = {
     "connected": False,
     "profile": None,
     "message": "Aguardando conexão",
-    "score": 0
+    "score": 0,
+    "battle_active": False,
+    "battle_opponent": None,
+    "battle_my_score": None,
+    "battle_opponent_score": None
 }
+
+
+def limpar_nome(nome):
+    return str(nome or "").replace("@", "").strip().lower()
+
+
+def atualizar_placar_batalha():
+    global battle_scores
+
+    username = limpar_nome(status.get("profile"))
+    meu_id = None
+
+    for uid, info in battle_hosts.items():
+        if limpar_nome(info.get("username")) == username:
+            meu_id = uid
+            break
+
+    if meu_id is None:
+        status["battle_my_score"] = None
+        status["battle_opponent_score"] = None
+        status["battle_opponent"] = None
+        return
+
+    status["battle_my_score"] = battle_scores.get(meu_id, 0)
+
+    adversarios = [
+        uid for uid in battle_scores
+        if uid != meu_id
+    ]
+
+    if adversarios:
+        opponent_id = adversarios[0]
+        info = battle_hosts.get(opponent_id, {})
+
+        status["battle_opponent"] = (
+            info.get("nickname")
+            or info.get("username")
+            or "Oponente"
+        )
+        status["battle_opponent_score"] = battle_scores[opponent_id]
+
 
 @app.get("/")
 def home():
     return {"app": "Battle Analyzer Pro", "status": status}
 
+
 @app.get("/api/status")
 def get_status():
     return status
+
 
 @app.get("/api/events")
 def get_events():
     return events[-50:]
 
+
 @app.post("/api/connect")
 async def connect(data: dict):
-    global client, task, score
+    global client, task, score, battle_hosts, battle_scores
 
     username = data.get("username", "jvdo71").replace("@", "").strip()
 
@@ -50,11 +106,18 @@ async def connect(data: dict):
         return {"error": "Já existe uma conexão ativa"}
 
     score = 0
+    battle_hosts = {}
+    battle_scores = {}
+
     status.update(
         connected=False,
         profile=username,
         message="Conectando...",
-        score=0
+        score=0,
+        battle_active=False,
+        battle_opponent=None,
+        battle_my_score=None,
+        battle_opponent_score=None
     )
 
     client = TikTokLiveClient(unique_id="@" + username)
@@ -75,7 +138,6 @@ async def connect(data: dict):
         if not gift:
             return
 
-        # Evita contar várias vezes presentes enviados em sequência
         if gift.streakable and not event.repeat_end:
             return
 
@@ -103,12 +165,69 @@ async def connect(data: dict):
             "comment": event.comment
         })
 
+    @client.on(LinkMicBattleEvent)
+    async def on_battle(event):
+        global battle_hosts, battle_scores
+
+        battle_hosts = {}
+
+        for wrapper in (getattr(event, "anchors_info", None) or []):
+            info = getattr(wrapper, "value", wrapper)
+            user = getattr(info, "user", None)
+
+            if not user:
+                continue
+
+            uid = str(getattr(user, "user_id", "") or "")
+            if not uid:
+                continue
+
+            battle_hosts[uid] = {
+                "username": getattr(user, "display_id", "") or "",
+                "nickname": getattr(user, "nick_name", "") or ""
+            }
+
+        status["battle_active"] = bool(battle_hosts)
+        battle_scores = {}
+
+        for uid, army in (getattr(event, "armies", None) or {}).items():
+            battle_scores[str(uid)] = int(
+                getattr(army, "host_score", 0) or 0
+            )
+
+        atualizar_placar_batalha()
+
+        events.append({
+            "type": "battle",
+            "participants": list(battle_hosts.values())
+        })
+
+    @client.on(LinkMicArmiesEvent)
+    async def on_armies(event):
+        global battle_scores
+
+        armies = getattr(event, "armies", None) or {}
+
+        for uid, army in armies.items():
+            uid = str(uid)
+            battle_scores[uid] = int(
+                getattr(army, "host_score", 0) or 0
+            )
+
+        atualizar_placar_batalha()
+
+        events.append({
+            "type": "battle_score",
+            "scores": battle_scores.copy()
+        })
+
     task = asyncio.create_task(client.start())
 
     return {
         "message": "Conexão iniciada",
         "profile": username
     }
+
 
 @app.post("/api/disconnect")
 async def disconnect():
@@ -122,7 +241,11 @@ async def disconnect():
 
     status.update(
         connected=False,
-        message="Desconectado"
+        message="Desconectado",
+        battle_active=False,
+        battle_opponent=None,
+        battle_my_score=None,
+        battle_opponent_score=None
     )
 
     return {"message": "Desconectado"}
