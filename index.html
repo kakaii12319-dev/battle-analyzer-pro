@@ -7,29 +7,57 @@
 <title>Battle Analyzer Pro</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101322;color:white;font-family:Arial,sans-serif;padding:18px}
+body{margin:0;background:#101322;color:white;font-family:Arial;padding:16px}
 h1{color:#a78bfa;text-align:center}
 .card{background:#1c2235;padding:16px;border-radius:15px;margin:14px 0}
 label{display:block;margin:12px 0 6px;color:#c4b5fd}
 input{width:100%;padding:13px;border:1px solid #555;background:#101322;color:white;border-radius:9px;font-size:17px}
-button{border:0;border-radius:10px;padding:13px;background:#7c3aed;color:white;font-weight:bold;font-size:16px;margin:5px 0}
+button{border:0;border-radius:10px;padding:13px;background:#7c3aed;color:white;font-weight:bold;font-size:15px;margin:5px 2px}
 button:active{opacity:.8}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .score{font-size:27px;font-weight:bold;text-align:center}
 .timer{font-size:42px;text-align:center;color:#facc15;font-weight:bold}
-.result{background:#302653;padding:14px;border-radius:10px;margin-top:12px;line-height:1.6}
+.result{background:#302653;padding:14px;border-radius:10px;margin-top:12px;line-height:1.7}
 small{color:#aaa}
+.event{background:#101322;padding:11px;border-radius:9px;margin:8px 0;overflow-wrap:anywhere}
+.gift{border-left:4px solid #a78bfa}
+.comment{border-left:4px solid #38bdf8}
+#conexao{color:#facc15}
 </style>
 </head>
 <body>
+
 <h1>⚔️ Battle Analyzer Pro</h1>
 <p style="text-align:center">Painel de batalha TikTok</p>
 
 <div class="card">
-<h3>📡 Acompanhamento</h3>
+<h3>📡 Acompanhamento da LIVE</h3>
 <label>Perfil público</label>
 <input id="perfil" value="jvdo71">
-<p id="status">Servidor ainda não conectado. Modo manual disponível.</p>
+<button onclick="conectar()">Conectar à LIVE</button>
+<button onclick="desconectar()">Desconectar</button>
+<p id="conexao">Verificando servidor...</p>
+<p id="status">Aguardando conexão</p>
+</div>
+
+<div class="card">
+<h3>🎁 Presentes recebidos</h3>
+<div class="grid">
+<div>
+<small>Eventos de presentes</small>
+<div class="score" id="totalPresentes">0</div>
+</div>
+<div>
+<small>Comentários</small>
+<div class="score" id="totalComentarios">0</div>
+</div>
+</div>
+<div id="presentes">Aguardando presentes...</div>
+</div>
+
+<div class="card">
+<h3>💬 Comentários da LIVE</h3>
+<div id="comentarios">Aguardando comentários...</div>
 </div>
 
 <div class="card">
@@ -73,62 +101,149 @@ small{color:#aaa}
 <div class="card">
 <h3>⚡ Estratégia B — Combinação</h3>
 <p>O painel calcula quantos presentes cabem no seu limite e estima os pontos.</p>
-<small>Os valores são estimativas. Confira os pontos reais na LIVE antes de enviar presentes.</small>
+<small>Valores estimados. Confira a pontuação real da batalha antes de enviar presentes.</small>
 </div>
 
 <script>
-let segundos=300,intervalo=null;
-function placar(){
-let a=Number(document.getElementById('meu').value)||0;
-let b=Number(document.getElementById('inimigo').value)||0;
-document.getElementById('s1').textContent=a.toLocaleString('pt-BR');
-document.getElementById('s2').textContent=b.toLocaleString('pt-BR');
-document.getElementById('diferenca').textContent=
-a>=b?'Você está na frente por '+(a-b)+' pontos':'Faltam '+(b-a)+' pontos para virar';
+const API = "https://battle-analyzer-pro.onrender.com";
+let segundos = 300;
+let intervalo = null;
+let vistos = new Set();
+let eventosAtuais = [];
+
+async function conectar(){
+  const perfil = document.getElementById("perfil").value.trim().replace("@","");
+  if(!perfil){alert("Digite o perfil.");return;}
+  document.getElementById("status").textContent="Solicitando conexão...";
+  try{
+    const r=await fetch(API+"/api/connect",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:perfil})
+    });
+    const dados=await r.json();
+    document.getElementById("status").textContent=dados.message || dados.error || "Resposta recebida";
+    atualizar();
+  }catch(e){
+    document.getElementById("status").textContent="Erro ao conectar. Tente novamente.";
+  }
 }
-document.getElementById('meu').addEventListener('input',placar);
-document.getElementById('inimigo').addEventListener('input',placar);
+
+async function desconectar(){
+  try{
+    const r=await fetch(API+"/api/disconnect",{method:"POST"});
+    const dados=await r.json();
+    document.getElementById("status").textContent=dados.message || "Desconectado";
+  }catch(e){
+    document.getElementById("status").textContent="Não foi possível desconectar.";
+  }
+}
+
+async function atualizar(){
+  try{
+    const r=await fetch(API+"/api/status");
+    const s=await r.json();
+    document.getElementById("conexao").textContent=
+      s.connected ? "🟢 LIVE CONECTADA" : "🟡 "+s.message;
+    document.getElementById("status").textContent=
+      s.profile ? "Perfil: @"+s.profile : s.message;
+  }catch(e){
+    document.getElementById("conexao").textContent="🔴 Servidor indisponível";
+  }
+
+  try{
+    const r=await fetch(API+"/api/events");
+    const lista=await r.json();
+    if(!Array.isArray(lista))return;
+    eventosAtuais=lista;
+    mostrarEventos(lista);
+  }catch(e){
+    document.getElementById("presentes").textContent="Aguardando dados do servidor...";
+  }
+}
+
+function mostrarEventos(lista){
+  const presentes=lista.filter(e=>e.type==="gift");
+  const comentarios=lista.filter(e=>e.type==="comment");
+
+  document.getElementById("totalPresentes").textContent=presentes.length;
+  document.getElementById("totalComentarios").textContent=comentarios.length;
+
+  document.getElementById("presentes").innerHTML=
+    presentes.length ? presentes.slice().reverse().map(e=>
+      `<div class="event gift">🎁 <b>${seguro(e.gift)}</b><br>
+      De: ${seguro(e.user)}<br>Quantidade: ${Number(e.count)||1}</div>`
+    ).join("") : "Nenhum presente recebido ainda.";
+
+  document.getElementById("comentarios").innerHTML=
+    comentarios.length ? comentarios.slice().reverse().map(e=>
+      `<div class="event comment">💬 <b>${seguro(e.user)}</b><br>${seguro(e.comment)}</div>`
+    ).join("") : "Nenhum comentário recebido ainda.";
+}
+
+function seguro(valor){
+  const d=document.createElement("div");
+  d.textContent=String(valor ?? "");
+  return d.innerHTML;
+}
+
+function placar(){
+  let a=Number(document.getElementById("meu").value)||0;
+  let b=Number(document.getElementById("inimigo").value)||0;
+  document.getElementById("s1").textContent=a.toLocaleString("pt-BR");
+  document.getElementById("s2").textContent=b.toLocaleString("pt-BR");
+  document.getElementById("diferenca").textContent=
+    a>=b ? "Você está na frente por "+(a-b)+" pontos" :
+    "Faltam "+(b-a)+" pontos para virar";
+}
+document.getElementById("meu").addEventListener("input",placar);
+document.getElementById("inimigo").addEventListener("input",placar);
+
 function mostrarTempo(){
-let m=Math.floor(segundos/60),s=segundos%60;
-document.getElementById('tempo').textContent=
-String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  let m=Math.floor(segundos/60),s=segundos%60;
+  document.getElementById("tempo").textContent=
+    String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
 }
 function iniciar(){
-if(intervalo)return;
-intervalo=setInterval(()=>{
-if(segundos>0)segundos--;
-mostrarTempo();
-if(segundos===15)document.getElementById('alerta').textContent='⚠️ FALTAM 15 SEGUNDOS!';
-if(segundos===5)document.getElementById('alerta').textContent='🚨 FALTAM 5 SEGUNDOS!';
-if(segundos===0){
-pausar();
-document.getElementById('alerta').textContent='🏁 TEMPO ENCERRADO!';
-}
-},1000);
+  if(intervalo)return;
+  intervalo=setInterval(()=>{
+    if(segundos>0)segundos--;
+    mostrarTempo();
+    if(segundos===15)document.getElementById("alerta").textContent="⚠️ FALTAM 15 SEGUNDOS!";
+    if(segundos===5)document.getElementById("alerta").textContent="🚨 FALTAM 5 SEGUNDOS!";
+    if(segundos===0){
+      pausar();
+      document.getElementById("alerta").textContent="🏁 TEMPO ENCERRADO!";
+    }
+  },1000);
 }
 function pausar(){clearInterval(intervalo);intervalo=null;}
 function resetar(){
-pausar();segundos=300;mostrarTempo();
-document.getElementById('alerta').textContent='Aguardando início...';
+  pausar();segundos=300;mostrarTempo();
+  document.getElementById("alerta").textContent="Aguardando início...";
 }
 function calcular(){
-let limite=Number(document.getElementById('limite').value);
-let custo=Number(document.getElementById('custo').value);
-let pontos=Number(document.getElementById('pontos').value);
-if(!limite||!custo||!pontos||limite<0||custo<=0||pontos<=0){
-document.getElementById('resultado').textContent='Preencha os valores corretamente.';
-return;
+  let limite=Number(document.getElementById("limite").value);
+  let custo=Number(document.getElementById("custo").value);
+  let pontos=Number(document.getElementById("pontos").value);
+  if(!limite||!custo||!pontos||limite<0||custo<=0||pontos<=0){
+    document.getElementById("resultado").textContent="Preencha os valores corretamente.";
+    return;
+  }
+  let qtd=Math.floor(limite/custo);
+  let gasto=qtd*custo;
+  let total=qtd*pontos;
+  document.getElementById("resultado").innerHTML=
+    "🎁 Presentes: <b>"+qtd+"</b><br>"+
+    "🪙 Moedas utilizadas: <b>"+gasto+"</b><br>"+
+    "🪙 Moedas restantes: <b>"+(limite-gasto)+"</b><br>"+
+    "⭐ Pontos estimados: <b>"+total+"</b>";
 }
-let qtd=Math.floor(limite/custo);
-let gasto=qtd*custo;
-let total=qtd*pontos;
-document.getElementById('resultado').innerHTML=
-'🎁 Presentes: <b>'+qtd+'</b><br>'+
-'🪙 Moedas utilizadas: <b>'+gasto+'</b><br>'+
-'🪙 Moedas restantes: <b>'+(limite-gasto)+'</b><br>'+
-'⭐ Pontos estimados: <b>'+total+'</b>';
-}
-mostrarTempo();placar();
+
+mostrarTempo();
+placar();
+atualizar();
+setInterval(atualizar,4000);
 </script>
 </body>
 </html>
