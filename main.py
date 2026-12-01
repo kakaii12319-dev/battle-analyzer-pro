@@ -42,9 +42,55 @@ def limpar_nome(nome):
     return str(nome or "").replace("@", "").strip().lower()
 
 
-def atualizar_placar_batalha():
+def registrar_evento(dados):
+    events.append(dados)
+    if len(events) > 200:
+        del events[:-200]
+
+
+def colecao_para_lista(valor):
+    if isinstance(valor, dict):
+        return list(valor.items())
+
+    if isinstance(valor, (list, tuple)):
+        return [(None, item) for item in valor]
+
+    return []
+
+
+def numero_seguro(valor):
+    try:
+        return int(valor or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def atualizar_pontuacoes(armies):
     global battle_scores
 
+    for chave, army in colecao_para_lista(armies):
+        uid = str(chave or "")
+
+        if not uid:
+            uid = str(
+                getattr(army, "host_id", None)
+                or getattr(army, "user_id", None)
+                or getattr(army, "anchor_id", None)
+                or ""
+            )
+
+        if not uid:
+            continue
+
+        pontos = getattr(army, "host_score", None)
+
+        if pontos is None:
+            pontos = getattr(army, "score", 0)
+
+        battle_scores[uid] = numero_seguro(pontos)
+
+
+def atualizar_placar_batalha():
     username = limpar_nome(status.get("profile"))
     meu_id = None
 
@@ -56,13 +102,18 @@ def atualizar_placar_batalha():
     if meu_id is None:
         status["battle_my_score"] = None
         status["battle_opponent_score"] = None
-        status["battle_opponent"] = None
+
+        if battle_hosts:
+            status["battle_opponent"] = next(
+                iter(battle_hosts.values())
+            ).get("nickname")
+
         return
 
     status["battle_my_score"] = battle_scores.get(meu_id, 0)
 
     adversarios = [
-        uid for uid in battle_scores
+        uid for uid in battle_hosts
         if uid != meu_id
     ]
 
@@ -75,12 +126,18 @@ def atualizar_placar_batalha():
             or info.get("username")
             or "Oponente"
         )
-        status["battle_opponent_score"] = battle_scores[opponent_id]
+
+        status["battle_opponent_score"] = (
+            battle_scores.get(opponent_id, 0)
+        )
 
 
 @app.get("/")
 def home():
-    return {"app": "Battle Analyzer Pro", "status": status}
+    return {
+        "app": "Battle Analyzer Pro",
+        "status": status
+    }
 
 
 @app.get("/api/status")
@@ -95,9 +152,12 @@ def get_events():
 
 @app.post("/api/connect")
 async def connect(data: dict):
-    global client, task, score, battle_hosts, battle_scores
+    global client, task, score
+    global battle_hosts, battle_scores, events
 
-    username = data.get("username", "jvdo71").replace("@", "").strip()
+    username = data.get(
+        "username", "jvdo71"
+    ).replace("@", "").strip()
 
     if not username:
         return {"error": "Informe um perfil"}
@@ -108,6 +168,7 @@ async def connect(data: dict):
     score = 0
     battle_hosts = {}
     battle_scores = {}
+    events = []
 
     status.update(
         connected=False,
@@ -148,9 +209,9 @@ async def connect(data: dict):
         score += points
         status["score"] = score
 
-        events.append({
+        registrar_evento({
             "type": "gift",
-            "user": event.user.nickname,
+            "user": getattr(event.user, "nickname", ""),
             "gift": gift.name,
             "count": quantity,
             "coins": coins,
@@ -159,9 +220,9 @@ async def connect(data: dict):
 
     @client.on(CommentEvent)
     async def on_comment(event):
-        events.append({
+        registrar_evento({
             "type": "comment",
-            "user": event.user.nickname,
+            "user": getattr(event.user, "nickname", ""),
             "comment": event.comment
         })
 
@@ -170,55 +231,58 @@ async def connect(data: dict):
         global battle_hosts, battle_scores
 
         battle_hosts = {}
+        battle_scores = {}
 
-        for wrapper in (getattr(event, "anchors_info", None) or []):
+        for wrapper in (
+            getattr(event, "anchors_info", None) or []
+        ):
             info = getattr(wrapper, "value", wrapper)
             user = getattr(info, "user", None)
 
             if not user:
                 continue
 
-            uid = str(getattr(user, "user_id", "") or "")
+            uid = str(
+                getattr(user, "user_id", "") or ""
+            )
+
             if not uid:
                 continue
 
             battle_hosts[uid] = {
-                "username": getattr(user, "display_id", "") or "",
-                "nickname": getattr(user, "nick_name", "") or ""
+                "username": getattr(
+                    user, "display_id", ""
+                ) or "",
+                "nickname": getattr(
+                    user, "nick_name", ""
+                ) or ""
             }
 
-        status["battle_active"] = bool(battle_hosts)
-        battle_scores = {}
+        atualizar_pontuacoes(
+            getattr(event, "armies", None)
+        )
 
-        for uid, army in (getattr(event, "armies", None) or {}).items():
-            battle_scores[str(uid)] = int(
-                getattr(army, "host_score", 0) or 0
-            )
+        status["battle_active"] = bool(battle_hosts)
 
         atualizar_placar_batalha()
 
-        events.append({
+        registrar_evento({
             "type": "battle",
-            "participants": list(battle_hosts.values())
+            "participants": list(battle_hosts.values()),
+            "scores": battle_scores.copy()
         })
 
     @client.on(LinkMicArmiesEvent)
     async def on_armies(event):
-        global battle_scores
+        armies = getattr(event, "armies", None)
 
-        armies = getattr(event, "armies", None) or {}
-
-        for uid, army in armies.items():
-            uid = str(uid)
-            battle_scores[uid] = int(
-                getattr(army, "host_score", 0) or 0
-            )
-
+        atualizar_pontuacoes(armies)
         atualizar_placar_batalha()
 
-        events.append({
+        registrar_evento({
             "type": "battle_score",
-            "scores": battle_scores.copy()
+            "scores": battle_scores.copy(),
+            "participants": list(battle_hosts.values())
         })
 
     task = asyncio.create_task(client.start())
