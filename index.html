@@ -26,9 +26,57 @@ button.secondary{background:#334155}button.green{background:#059669}button.red{b
 footer{text-align:center;color:#64748b;font-size:11px;padding:20px}.small{font-size:11px;color:#94a3b8}.profile-item{display:flex;justify-content:space-between;align-items:center;background:#0c1428;padding:8px 10px;border-radius:9px;margin:6px 0}
 @media(max-width:360px){.three{grid-template-columns:1fr 1fr}.score{font-size:20px}}
 </style>
+
+<style id="ba-pro-dashboard-theme">
+:root{--bg:#070914;--panel:#10162a;--line:#26365d;--cyan:#22d3ee;--violet:#a78bfa;--pink:#f472b6;--green:#4ade80;--gold:#facc15}
+*{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 15% 0%,#18224a 0,transparent 38%),radial-gradient(ellipse at 90% 12%,#251344 0,transparent 34%),var(--bg);padding:clamp(10px,2.5vw,24px);max-width:1180px;margin:auto}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.18;background-image:linear-gradient(#25345a55 1px,transparent 1px),linear-gradient(90deg,#25345a55 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 80%)}
+header{padding:18px 8px 22px}header h1{font-size:clamp(25px,5vw,38px);font-weight:900;letter-spacing:2px;color:#e9e7ff;text-shadow:0 0 8px #8b5cf6,0 0 24px #7c3aed;animation:baGlow 3s ease-in-out infinite}
+header p{font-size:13px;letter-spacing:.7px}
+.card{position:relative;background:linear-gradient(145deg,rgba(19,28,53,.96),rgba(10,15,31,.97));border:1px solid var(--line);border-radius:18px;padding:clamp(13px,2vw,20px);box-shadow:0 10px 30px #0006,0 0 0 1px #7c3aed0a inset;transition:transform .22s,border-color .22s,box-shadow .22s;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),var(--pink),transparent);opacity:.8}
+.card:hover{border-color:#5966a1;box-shadow:0 12px 32px #0008,0 0 18px #8b5cf622}
+h3{color:#d8d2ff;letter-spacing:.25px}button{background:linear-gradient(110deg,#6d28d9,#9333ea);box-shadow:0 4px 14px #7c3aed35;transition:filter .2s,transform .2s,box-shadow .2s}button:hover{filter:brightness(1.16);box-shadow:0 0 18px #8b5cf655}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.green{background:linear-gradient(110deg,#047857,#10b981)}button.red{background:linear-gradient(110deg,#9f1239,#e11d48)}button.secondary{background:linear-gradient(110deg,#263653,#334a70)}
+.metric,.ba-extra-box{background:linear-gradient(145deg,#0b1429,#111b35);border:1px solid #28395f;box-shadow:inset 0 0 18px #22d3ee08}
+.metric .score,.ba-extra-value{font-variant-numeric:tabular-nums;text-shadow:0 0 14px currentColor}
+.auto-score{color:var(--green);text-shadow:0 0 12px #4ade8080,0 0 28px #4ade8030}
+.timer{text-shadow:0 0 18px #facc1580}
+.pill{background:#123b3c;border:1px solid #1b7774;color:#99f6e4;box-shadow:0 0 14px #14b8a633}
+.bar,.ba-progress{background:#202d4b;border:1px solid #34466d}.bar div,.ba-progress>div{background:linear-gradient(90deg,#22d3ee,#8b5cf6,#ec4899);box-shadow:0 0 12px #8b5cf6;}
+.event,.top-user,.profile-item{background:#0b1429;border:1px solid #26385e}
+input,select{background:#080f20;border-color:#35466d}input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee18}
+#baProDashboard{padding:16px;margin:14px 0 20px;border:1px solid #4c3b85;background:linear-gradient(135deg,#151b38ed,#10152bed 65%,#21143bed);box-shadow:0 0 30px #7c3aed20,inset 0 0 35px #22d3ee08}
+.ba-dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.ba-dash-kicker{font-size:10px;letter-spacing:2px;color:#67e8f9;font-weight:800}.ba-dash-head h2{margin:4px 0 0;font-size:20px;color:#f3f0ff}.ba-dash-clock{font-size:12px;color:#a5b4fc;background:#0a1024;padding:8px 10px;border-radius:9px;border:1px solid #33416b;font-variant-numeric:tabular-nums}
+.ba-dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.ba-dash-stat{min-width:0;padding:13px;border-radius:13px;background:#080f22;border:1px solid #29395f;position:relative;overflow:hidden}.ba-dash-stat:after{content:"";position:absolute;width:70px;height:70px;right:-32px;top:-34px;border-radius:50%;background:var(--glow,#22d3ee);filter:blur(28px);opacity:.25}.ba-dash-stat small{display:block;color:#94a3b8;font-size:10px;text-transform:uppercase;letter-spacing:.8px}.ba-dash-stat strong{display:block;margin-top:7px;font-size:clamp(18px,3vw,25px);color:var(--stat,var(--cyan));font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ba-dash-stat em{display:block;margin-top:3px;color:#7183a9;font-size:10px;font-style:normal}
+.ba-dash-battle{margin-top:11px;padding:13px;border:1px solid #34446c;border-radius:13px;background:#090f21}.ba-dash-battle-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#a5b4fc}.ba-dash-score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;margin:12px 0}.ba-dash-score strong{font-size:clamp(23px,5vw,34px);font-variant-numeric:tabular-nums}.ba-dash-score span{font-size:10px;color:#94a3b8;display:block;margin-top:3px}.ba-dash-vs{color:#64748b;font-size:11px;font-weight:900}.ba-dash-track{height:8px;background:#273451;border-radius:20px;overflow:hidden}.ba-dash-track div{height:100%;width:50%;background:linear-gradient(90deg,#22d3ee,#8b5cf6);border-radius:20px;transition:width .5s ease;box-shadow:0 0 12px #22d3ee80}.ba-dash-foot{display:flex;justify-content:space-between;gap:8px;color:#94a3b8;font-size:11px;margin-top:8px}.ba-dash-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.ba-dash-actions button{flex:1;min-width:120px;margin:0}
+@keyframes baGlow{0%,100%{text-shadow:0 0 8px #8b5cf6,0 0 20px #7c3aed55}50%{text-shadow:0 0 14px #22d3ee,0 0 30px #7c3aed}}
+@media(max-width:650px){.ba-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+
 </head>
 <body>
 <header><h1>⚔️ BATTLE ANALYZER PRO</h1><p>Central profissional de análise TikTok LIVE</p><span class="pill" id="selo">AGUARDANDO CONEXÃO</span></header>
+
+<section class="card" id="baProDashboard" aria-label="Dashboard principal">
+ <div class="ba-dash-head"><div><div class="ba-dash-kicker">● CENTRAL DE COMANDO • LIVE ANALYTICS</div><h2>Dashboard de batalha</h2></div><div class="ba-dash-clock" id="baDashClock">--:--:--</div></div>
+ <div class="ba-dash-grid">
+  <div class="ba-dash-stat" style="--stat:#4ade80;--glow:#4ade80"><small>Minha pontuação</small><strong id="baDashMine">0</strong><em>pontos na batalha</em></div>
+  <div class="ba-dash-stat" style="--stat:#facc15;--glow:#facc15"><small>Moedas recebidas</small><strong id="baDashCoins">0</strong><em>estimativa da sessão</em></div>
+  <div class="ba-dash-stat" style="--stat:#22d3ee;--glow:#22d3ee"><small>Presentes</small><strong id="baDashGifts">0</strong><em>quantidade recebida</em></div>
+  <div class="ba-dash-stat" style="--stat:#f472b6;--glow:#f472b6"><small>Apoiadores</small><strong id="baDashFans">0</strong><em>nesta sessão</em></div>
+ </div>
+ <div class="ba-dash-battle">
+  <div class="ba-dash-battle-top"><b>⚔️ PLACAR EM TEMPO REAL</b><span id="baDashState">AGUARDANDO BATALHA</span></div>
+  <div class="ba-dash-score"><div><strong id="baDashScoreA" style="color:#4ade80">0</strong><span>SEU LADO</span></div><div class="ba-dash-vs">VS</div><div><strong id="baDashScoreB" style="color:#facc15">0</strong><span id="baDashOpponent">ADVERSÁRIO</span></div></div>
+  <div class="ba-dash-track"><div id="baDashBar"></div></div>
+  <div class="ba-dash-foot"><span id="baDashLead">Aguardando placar</span><span id="baDashDelta">Diferença: 0</span></div>
+ </div>
+ <div class="ba-dash-actions"><button class="secondary" onclick="document.getElementById('baAnalytics').scrollIntoView({behavior:'smooth'})">📈 Análises</button><button class="secondary" onclick="document.getElementById('ranking').scrollIntoView({behavior:'smooth'})">👑 Apoiadores</button><button class="secondary" onclick="document.getElementById('historicoBatalhas').scrollIntoView({behavior:'smooth'})">🗂️ Histórico</button></div>
+</section>
+
 
 <div class="card">
 <h3>📡 Conexão e perfis</h3>
@@ -339,5 +387,26 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
 })();
 
 </script>
+
+<script id="ba-pro-dashboard-logic">
+(()=>{
+ const byId=id=>document.getElementById(id);const value=id=>(byId(id)?.textContent||"0").trim();
+ const number=id=>Number(value(id).replace(/[^0-9,-]/g,"").replace(/\./g,"").replace(",","."))||0;
+ const fmt=n=>(Number(n)||0).toLocaleString("pt-BR");
+ function refresh(){
+  const mine=number("s1"),opp=number("s2"),coins=number("totalMoedas"),gifts=number("totalPresentes"),fans=number("totalApoiadores");
+  byId("baDashMine").textContent=fmt(mine);byId("baDashCoins").textContent=fmt(coins);byId("baDashGifts").textContent=fmt(gifts);byId("baDashFans").textContent=fmt(fans);
+  byId("baDashScoreA").textContent=fmt(mine);byId("baDashScoreB").textContent=fmt(opp);
+  const sum=mine+opp,pct=sum?mine/sum*100:50;byId("baDashBar").style.width=pct+"%";
+  const active=value("estadoPK").toUpperCase()==="ATIVO";byId("baDashState").textContent=active?"● BATALHA ATIVA":"○ AGUARDANDO BATALHA";byId("baDashState").style.color=active?"#4ade80":"#94a3b8";
+  const opponent=(byId("adversario")?.textContent||"").replace(/^Adversário:\s*/i,"").trim();byId("baDashOpponent").textContent=opponent&&opponent!=="aguardando dados"?opponent.toUpperCase():"ADVERSÁRIO";
+  const diff=Math.abs(mine-opp);byId("baDashDelta").textContent="Diferença: "+fmt(diff);
+  byId("baDashLead").textContent=mine===opp?"Batalha empatada":mine>opp?"Você está na frente":"Você está atrás";
+ }
+ function clock(){byId("baDashClock").textContent=new Date().toLocaleTimeString("pt-BR");}
+ refresh();clock();setInterval(refresh,1500);setInterval(clock,1000);
+})();
+</script>
+
 </body>
 </html>
