@@ -437,5 +437,40 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
 (()=>{const root=document.getElementById("baProDashboard"),state=document.getElementById("baDashState");if(!root||!state)return;const sync=()=>{const live=state.textContent.includes("BATALHA ATIVA");root.classList.toggle("ba-battle-live",live);};sync();new MutationObserver(sync).observe(state,{childList:true,characterData:true,subtree:true});})();
 </script>
 
+
+<script id="ba-pro-career-stats">
+(()=>{"use strict";
+ const apiBase="https://battle-analyzer-pro.onrender.com";
+ const fmt=n=>(Number(n)||0).toLocaleString("pt-BR");
+ const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const card=document.createElement("section");
+ card.className="card";card.id="baCareerStats";
+ card.innerHTML='<h3>🏆 Carreira de batalhas</h3><div class="ba-extra-grid"><div class="ba-extra-box"><small>Batalhas registradas</small><div class="ba-extra-value" id="baCareerTotal">—</div></div><div class="ba-extra-box"><small>Taxa de vitória</small><div class="ba-extra-value" id="baCareerRate">—</div></div><div class="ba-extra-box"><small>Vitórias</small><div class="ba-extra-value" id="baCareerWins">—</div></div><div class="ba-extra-box"><small>Derrotas</small><div class="ba-extra-value" id="baCareerLosses">—</div></div><div class="ba-extra-box"><small>Empates</small><div class="ba-extra-value" id="baCareerDraws">—</div></div><div class="ba-extra-box"><small>Finalizadas sem resultado confirmado</small><div class="ba-extra-value" id="baCareerUnknown">—</div></div></div><p class="muted" id="baCareerLast">Carregando resumo...</p><h3 style="margin-top:16px">⭐ Apoiadores da última batalha</h3><div id="baCareerSupporters" class="muted">Aguardando histórico...</div>';
+ const dashboard=document.getElementById("baProDashboard");
+ if(dashboard&&dashboard.parentNode)dashboard.parentNode.insertBefore(card,dashboard.nextSibling);
+ else document.body.insertBefore(card,document.querySelector("footer")||null);
+ async function refresh(){
+  try{
+   const profile=(document.getElementById("perfil")?.value||"").trim().replace(/^@/,"");
+   const qs=profile?"?profile="+encodeURIComponent(profile):"";
+   const [stats,history]=await Promise.all([
+    fetch(apiBase+"/api/stats"+qs,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("stats");return r.json()}),
+    fetch(apiBase+"/api/history?limit=1",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("history");return r.json()})
+   ]);
+   document.getElementById("baCareerTotal").textContent=fmt(stats.total);
+   document.getElementById("baCareerRate").textContent=Number(stats.win_rate||0).toLocaleString("pt-BR")+"%";
+   document.getElementById("baCareerWins").textContent=fmt(stats.wins);
+   document.getElementById("baCareerLosses").textContent=fmt(stats.losses);
+   document.getElementById("baCareerDraws").textContent=fmt(stats.draws);
+   document.getElementById("baCareerUnknown").textContent=fmt(stats.finished_unknown);
+   const last=history[0];
+   document.getElementById("baCareerLast").textContent=last?"Última batalha: "+last.result+" • @"+last.profile+" × "+(last.opponent||"Adversário")+" • "+fmt(last.my_score)+" × "+fmt(last.opponent_score):"Nenhuma batalha registrada ainda.";
+   const supporters=last?.supporters||[];
+   document.getElementById("baCareerSupporters").innerHTML=supporters.length?supporters.slice(0,10).map((x,i)=>'<div class="top-user"><span>'+(i+1)+'. 🏅 '+safe(x.user)+'</span><b>'+fmt(x.points)+' pts</b></div>').join(""):'<p class="muted">Sem apoiadores registrados nesta batalha.</p>';
+  }catch(e){document.getElementById("baCareerLast").textContent="Não foi possível atualizar as estatísticas. Verifique se o servidor terminou a atualização."}
+ }
+ refresh();setInterval(refresh,15000);
+})();
+</script>
 </body>
 </html>
