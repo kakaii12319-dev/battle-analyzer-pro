@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101322">
+<title>Battle Analyzer Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif;padding:14px}
+header{text-align:center;padding:12px 0 18px}header h1{margin:0;color:#a78bfa;font-size:25px;letter-spacing:1px}header p,.muted{color:#94a3b8;font-size:12px}
+.card{background:linear-gradient(145deg,#1b2440,#151b30);border:1px solid #303b5c;padding:16px;border-radius:17px;margin:13px 0;box-shadow:0 8px 22px #0003}
+h3{margin:0 0 13px;color:#c4b5fd;font-size:17px}label{display:block;margin:12px 0 6px;color:#c4b5fd;font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid #46516e;background:#0c1325;color:white;border-radius:10px;font-size:16px;outline:none}
+button{border:0;border-radius:10px;padding:12px 14px;background:#7c3aed;color:white;font-weight:bold;font-size:13px;margin:5px 2px;cursor:pointer}
+button.secondary{background:#334155}button.green{background:#059669}button.red{background:#be123c}button:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:#0d1529;padding:13px 7px;border-radius:12px;text-align:center;min-width:0}.metric small{color:#94a3b8;font-size:11px}.score{font-size:24px;font-weight:bold;margin-top:7px;overflow-wrap:anywhere}
+.auto-score{font-size:35px;color:#4ade80;text-align:center;font-weight:bold;padding:8px}.timer{font-size:46px;text-align:center;color:#facc15;font-weight:bold}
+.event{background:#0c1428;padding:11px;border-radius:10px;margin:8px 0;overflow-wrap:anywhere;font-size:13px}.gift{border-left:4px solid #a78bfa}.comment{border-left:4px solid #38bdf8}.alert{border-left:4px solid #f59e0b}
+#conexao{color:#facc15;font-weight:bold}.live-frame{width:100%;aspect-ratio:9/16;max-height:520px;border:0;border-radius:13px;background:#050816}
+.live-placeholder{background:#080d1b;border-radius:13px;aspect-ratio:9/16;max-height:420px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#94a3b8;padding:20px}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#164e3b;color:#86efac;font-size:11px;font-weight:bold}
+.bar{height:9px;background:#334155;border-radius:20px;overflow:hidden;margin:10px 0}.bar div{height:100%;background:#8b5cf6;width:0%;transition:width .3s}
+.event-list{max-height:330px;overflow:auto}.top-user{display:flex;justify-content:space-between;gap:8px;padding:10px;background:#0c1428;border-radius:9px;margin:7px 0;font-size:13px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.row{display:flex;gap:6px;align-items:center}.row input{flex:1;min-width:0}.row button{white-space:nowrap}
+footer{text-align:center;color:#64748b;font-size:11px;padding:20px}.small{font-size:11px;color:#94a3b8}.profile-item{display:flex;justify-content:space-between;align-items:center;background:#0c1428;padding:8px 10px;border-radius:9px;margin:6px 0}
+@media(max-width:360px){.three{grid-template-columns:1fr 1fr}.score{font-size:20px}}
+</style>
+
+<style id="ba-pro-dashboard-theme">
+:root{--bg:#070914;--panel:#10162a;--line:#26365d;--cyan:#22d3ee;--violet:#a78bfa;--pink:#f472b6;--green:#4ade80;--gold:#facc15}
+*{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 15% 0%,#18224a 0,transparent 38%),radial-gradient(ellipse at 90% 12%,#251344 0,transparent 34%),var(--bg);padding:clamp(10px,2.5vw,24px);max-width:1180px;margin:auto}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.18;background-image:linear-gradient(#25345a55 1px,transparent 1px),linear-gradient(90deg,#25345a55 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 80%)}
+header{padding:18px 8px 22px}header h1{font-size:clamp(25px,5vw,38px);font-weight:900;letter-spacing:2px;color:#e9e7ff;text-shadow:0 0 8px #8b5cf6,0 0 24px #7c3aed;animation:baGlow 3s ease-in-out infinite}
+header p{font-size:13px;letter-spacing:.7px}
+.card{position:relative;background:linear-gradient(145deg,rgba(19,28,53,.96),rgba(10,15,31,.97));border:1px solid var(--line);border-radius:18px;padding:clamp(13px,2vw,20px);box-shadow:0 10px 30px #0006,0 0 0 1px #7c3aed0a inset;transition:transform .22s,border-color .22s,box-shadow .22s;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),var(--pink),transparent);opacity:.8}
+.card:hover{border-color:#5966a1;box-shadow:0 12px 32px #0008,0 0 18px #8b5cf622}
+h3{color:#d8d2ff;letter-spacing:.25px}button{background:linear-gradient(110deg,#6d28d9,#9333ea);box-shadow:0 4px 14px #7c3aed35;transition:filter .2s,transform .2s,box-shadow .2s}button:hover{filter:brightness(1.16);box-shadow:0 0 18px #8b5cf655}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.green{background:linear-gradient(110deg,#047857,#10b981)}button.red{background:linear-gradient(110deg,#9f1239,#e11d48)}button.secondary{background:linear-gradient(110deg,#263653,#334a70)}
+.metric,.ba-extra-box{background:linear-gradient(145deg,#0b1429,#111b35);border:1px solid #28395f;box-shadow:inset 0 0 18px #22d3ee08}
+.metric .score,.ba-extra-value{font-variant-numeric:tabular-nums;text-shadow:0 0 14px currentColor}
+.auto-score{color:var(--green);text-shadow:0 0 12px #4ade8080,0 0 28px #4ade8030}
+.timer{text-shadow:0 0 18px #facc1580}
+.pill{background:#123b3c;border:1px solid #1b7774;color:#99f6e4;box-shadow:0 0 14px #14b8a633}
+.bar,.ba-progress{background:#202d4b;border:1px solid #34466d}.bar div,.ba-progress>div{background:linear-gradient(90deg,#22d3ee,#8b5cf6,#ec4899);box-shadow:0 0 12px #8b5cf6;}
+.event,.top-user,.profile-item{background:#0b1429;border:1px solid #26385e}
+input,select{background:#080f20;border-color:#35466d}input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee18}
+#baProDashboard{padding:16px;margin:14px 0 20px;border:1px solid #4c3b85;background:linear-gradient(135deg,#151b38ed,#10152bed 65%,#21143bed);box-shadow:0 0 30px #7c3aed20,inset 0 0 35px #22d3ee08}
+.ba-dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.ba-dash-kicker{font-size:10px;letter-spacing:2px;color:#67e8f9;font-weight:800}.ba-dash-head h2{margin:4px 0 0;font-size:20px;color:#f3f0ff}.ba-dash-clock{font-size:12px;color:#a5b4fc;background:#0a1024;padding:8px 10px;border-radius:9px;border:1px solid #33416b;font-variant-numeric:tabular-nums}
+.ba-dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.ba-dash-stat{min-width:0;padding:13px;border-radius:13px;background:#080f22;border:1px solid #29395f;position:relative;overflow:hidden}.ba-dash-stat:after{content:"";position:absolute;width:70px;height:70px;right:-32px;top:-34px;border-radius:50%;background:var(--glow,#22d3ee);filter:blur(28px);opacity:.25}.ba-dash-stat small{display:block;color:#94a3b8;font-size:10px;text-transform:uppercase;letter-spacing:.8px}.ba-dash-stat strong{display:block;margin-top:7px;font-size:clamp(18px,3vw,25px);color:var(--stat,var(--cyan));font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ba-dash-stat em{display:block;margin-top:3px;color:#7183a9;font-size:10px;font-style:normal}
+.ba-dash-battle{margin-top:11px;padding:13px;border:1px solid #34446c;border-radius:13px;background:#090f21}.ba-dash-battle-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#a5b4fc}.ba-dash-score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;margin:12px 0}.ba-dash-score strong{font-size:clamp(23px,5vw,34px);font-variant-numeric:tabular-nums}.ba-dash-score span{font-size:10px;color:#94a3b8;display:block;margin-top:3px}.ba-dash-vs{color:#64748b;font-size:11px;font-weight:900}.ba-dash-track{height:8px;background:#273451;border-radius:20px;overflow:hidden}.ba-dash-track div{height:100%;width:50%;background:linear-gradient(90deg,#22d3ee,#8b5cf6);border-radius:20px;transition:width .5s ease;box-shadow:0 0 12px #22d3ee80}.ba-dash-foot{display:flex;justify-content:space-between;gap:8px;color:#94a3b8;font-size:11px;margin-top:8px}.ba-dash-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.ba-dash-actions button{flex:1;min-width:120px;margin:0}
+@keyframes baGlow{0%,100%{text-shadow:0 0 8px #8b5cf6,0 0 20px #7c3aed55}50%{text-shadow:0 0 14px #22d3ee,0 0 30px #7c3aed}}
+@media(max-width:650px){.ba-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<header><h1>⚔️ BATTLE ANALYZER PRO</h1><p>Central profissional de análise TikTok LIVE</p><span class="pill" id="selo">AGUARDANDO CONEXÃO</span></header>
+
+<section class="card" id="baProDashboard" aria-label="Dashboard principal">
+ <div class="ba-dash-head"><div><div class="ba-dash-kicker">● CENTRAL DE COMANDO • LIVE ANALYTICS</div><h2>Dashboard de batalha</h2></div><div class="ba-dash-clock" id="baDashClock">--:--:--</div></div>
+ <div class="ba-dash-grid">
+  <div class="ba-dash-stat" style="--stat:#4ade80;--glow:#4ade80"><small>Minha pontuação</small><strong id="baDashMine">0</strong><em>pontos na batalha</em></div>
+  <div class="ba-dash-stat" style="--stat:#facc15;--glow:#facc15"><small>Moedas recebidas</small><strong id="baDashCoins">0</strong><em>estimativa da sessão</em></div>
+  <div class="ba-dash-stat" style="--stat:#22d3ee;--glow:#22d3ee"><small>Presentes</small><strong id="baDashGifts">0</strong><em>quantidade recebida</em></div>
+  <div class="ba-dash-stat" style="--stat:#f472b6;--glow:#f472b6"><small>Apoiadores</small><strong id="baDashFans">0</strong><em>nesta sessão</em></div>
+ </div>
+ <div class="ba-dash-battle">
+  <div class="ba-dash-battle-top"><b>⚔️ PLACAR EM TEMPO REAL</b><span id="baDashState">AGUARDANDO BATALHA</span></div>
+  <div class="ba-dash-score"><div><strong id="baDashScoreA" style="color:#4ade80">0</strong><span>SEU LADO</span></div><div class="ba-dash-vs">VS</div><div><strong id="baDashScoreB" style="color:#facc15">0</strong><span id="baDashOpponent">ADVERSÁRIO</span></div></div>
+  <div class="ba-dash-track"><div id="baDashBar"></div></div>
+  <div class="ba-dash-foot"><span id="baDashLead">Aguardando placar</span><span id="baDashDelta">Diferença: 0</span></div>
+ </div>
+ <div class="ba-dash-actions"><button class="secondary" onclick="document.getElementById('baAnalytics').scrollIntoView({behavior:'smooth'})">📈 Análises</button><button class="secondary" onclick="document.getElementById('ranking').scrollIntoView({behavior:'smooth'})">👑 Apoiadores</button><button class="secondary" onclick="document.getElementById('historicoBatalhas').scrollIntoView({behavior:'smooth'})">🗂️ Histórico</button></div>
+</section>
+
+
+<div class="card">
+<h3>📡 Conexão e perfis</h3>
+<label>Usuário do TikTok</label><div class="row"><input id="perfil" value="jvdo71" placeholder="@usuario"><button class="green" onclick="conectar()">Conectar</button></div>
+<button class="red" onclick="desconectar()">Desconectar</button><p id="conexao">Verificando servidor...</p><p id="status" class="muted">Aguardando conexão</p>
+<label>Perfis salvos</label><div class="row"><select id="perfis" onchange="selecionarPerfil()"><option value="">Selecione um perfil</option></select><button class="secondary" onclick="salvarPerfil()">＋ Salvar</button></div><div id="listaPerfis"></div>
+<p class="small">Uma LIVE por vez. Selecione outro perfil depois de desconectar o atual.</p>
+</div>
+
+<div class="card"><div class="section-title"><h3>📺 Transmissão ao vivo</h3><span class="pill" id="liveStatus">OFFLINE</span></div>
+<div id="playerArea" class="live-placeholder"><div style="font-size:45px">▶️</div><b>Player experimental</b><p class="muted">Conecte uma LIVE para tentar carregar a transmissão.</p></div>
+<button class="secondary" onclick="abrirTikTok()">Abrir LIVE no TikTok ↗</button><p class="muted">O TikTok pode bloquear a reprodução incorporada.</p></div>
+
+<div class="card"><h3>🏆 Pontuação de presentes</h3><div class="auto-score" id="pontuacao">0</div><p class="muted" style="text-align:center">Pontos estimados pelos presentes recebidos</p><p id="atualizacao" class="muted" style="text-align:center">Aguardando dados...</p></div>
+<div class="card"><h3>⚔️ Placar oficial da batalha</h3><p id="adversario" style="text-align:center;color:#c4b5fd">Adversário: aguardando dados</p>
+<div class="grid"><div class="metric"><small>Meu lado</small><div class="score" id="s1" style="color:#4ade80">0</div></div><div class="metric"><small>Adversário</small><div class="score" id="s2" style="color:#facc15">0</div></div></div>
+<div class="bar"><div id="barra"></div></div><p id="diferenca" class="muted" style="text-align:center">Aguardando placar</p>
+<label>Pontuação manual do adversário (opcional)</label><input id="inimigo" type="number" value="0"></div>
+
+<div class="card"><h3>📊 Estatísticas da LIVE</h3><div class="three">
+<div class="metric"><small>Presentes</small><div class="score" id="totalPresentes">0</div></div><div class="metric"><small>Comentários</small><div class="score" id="totalComentarios">0</div></div><div class="metric"><small>Eventos</small><div class="score" id="totalEventos">0</div></div>
+<div class="metric"><small>Apoiadores</small><div class="score" id="totalApoiadores">0</div></div><div class="metric"><small>Moedas estimadas</small><div class="score" id="totalMoedas">0</div></div><div class="metric"><small>Estado PK</small><div class="score" id="estadoPK">—</div></div></div></div>
+
+<div class="card"><h3>🔔 Alertas inteligentes</h3><div id="alertas" class="event-list"><p class="muted">Os alertas aparecerão aqui.</p></div></div>
+<div class="card"><h3>🎁 Presentes recebidos</h3><div id="presentes" class="event-list">Aguardando presentes...</div></div>
+<div class="card"><h3>💬 Comentários ao vivo</h3><div id="comentarios" class="event-list">Aguardando comentários...</div></div>
+<div class="card"><h3>🥇 Ranking de apoiadores</h3><div id="ranking">Aguardando presentes...</div></div>
+<div class="card"><h3>⏱️ Cronômetro da batalha</h3><div class="timer" id="tempo">05:00</div><div class="grid"><button class="green" onclick="iniciar()">Iniciar</button><button class="secondary" onclick="pausar()">Pausar</button></div><button class="red" onclick="resetar()">Reiniciar</button><p id="alertaTempo" style="text-align:center;color:#facc15">Aguardando início...</p></div>
+<div class="card"><h3>🗂️ Histórico de batalhas</h3><button class="secondary" onclick="carregarHistorico()">Atualizar histórico</button><div id="historicoBatalhas" class="event-list"><p class="muted">Carregando...</p></div></div>
+<div class="card"><h3>🎁 Calculadora de presentes</h3><label>Seu limite de moedas</label><input id="limite" type="number" placeholder="Ex.: 1000"><label>Moedas por presente</label><input id="custo" type="number" value="100"><label>Pontos estimados por presente</label><input id="pontos" type="number" value="100"><button onclick="calcular()">Calcular combinação</button><div id="resultado" class="event">Informe seu limite para calcular.</div></div>
+<div class="card"><h3>🧾 Histórico de eventos</h3><button class="secondary" onclick="limparEventos()">Limpar histórico da tela</button><div id="historicoEventos" class="event-list muted">Nenhum evento ainda.</div></div>
+<footer>Battle Analyzer Pro • Painel profissional de análise</footer>
+
+<script>
+const API="https://battle-analyzer-pro.onrender.com";
+let segundos=300, intervalo=null, pontuacaoAtual=0, perfilAtual="", eventosCache=[];
+const $=id=>document.getElementById(id), num=v=>Number(v)||0;
+const fmt=v=>num(v).toLocaleString("pt-BR");
+function esc(v){const d=document.createElement("div");d.textContent=String(v??"");return d.innerHTML}
+async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
+async function conectar(){
+ const perfil=$("perfil").value.trim().replace("@","");if(!perfil){alert("Digite o perfil");return}
+ perfilAtual=perfil;$("status").textContent="Solicitando conexão...";carregarPlayer(perfil);
+ try{const d=await api("/api/connect",{method:"POST",body:JSON.stringify({username:perfil})});$("status").textContent=d.message||d.error||"Resposta recebida";if(d.error)alert(d.error);carregarPerfis()}catch(e){$("status").textContent="Erro ao conectar. Verifique o servidor."}
+}
+async function desconectar(){try{const d=await api("/api/disconnect",{method:"POST"});$("status").textContent=d.message||"Desconectado";$("conexao").textContent="🟡 Desconectado";$("selo").textContent="DESCONECTADO";$("liveStatus").textContent="OFFLINE"}catch(e){$("status").textContent="Erro ao desconectar"}}
+function carregarPlayer(p){$("playerArea").innerHTML='<iframe class="live-frame" src="https://www.tiktok.com/@'+encodeURIComponent(p)+'/live" allow="autoplay; fullscreen" allowfullscreen></iframe>';$("liveStatus").textContent="TENTANDO ABRIR"}
+function abrirTikTok(){const p=perfilAtual||$("perfil").value.trim().replace("@","");if(p)window.open("https://www.tiktok.com/@"+encodeURIComponent(p)+"/live","_blank")}
+async function salvarPerfil(){const p=$("perfil").value.trim().replace("@","");if(!p)return alert("Informe um perfil");try{await api("/api/profiles",{method:"POST",body:JSON.stringify({username:p})});carregarPerfis()}catch(e){alert("Não foi possível salvar o perfil")}}
+async function carregarPerfis(){try{const list=await api("/api/profiles");$("perfis").innerHTML='<option value="">Selecione um perfil</option>'+list.map(x=>'<option value="'+esc(x.username)+'">'+esc(x.username)+'</option>').join("");$("listaPerfis").innerHTML=list.map(x=>'<div class="profile-item"><span>@'+esc(x.username)+'</span><button class="red" onclick="removerPerfil(\''+encodeURIComponent(x.username)+'\')">Remover</button></div>').join("")||'<p class="muted">Nenhum perfil salvo.</p>'}catch(e){}}
+function selecionarPerfil(){const p=$("perfis").value;if(p)$("perfil").value=p}
+async function removerPerfil(p){try{await api("/api/profiles/"+decodeURIComponent(p),{method:"DELETE"});carregarPerfis()}catch(e){}}
+async function atualizar(){
+ try{
+  const s=await api("/api/status");
+  $("conexao").textContent=s.connected?"🟢 LIVE CONECTADA":"🟡 "+(s.message||"Aguardando conexão");
+  $("status").textContent=s.profile?"Perfil conectado: @"+s.profile:(s.message||"");
+  $("selo").textContent=s.connected?"LIVE CONECTADA":"AGUARDANDO";
+  if(s.connected){$("liveStatus").textContent="CONECTADA";if(s.profile&&s.profile!==perfilAtual){perfilAtual=s.profile;$("perfil").value=s.profile;carregarPlayer(s.profile)}}
+  pontuacaoAtual=num(s.score);$("pontuacao").textContent=fmt(pontuacaoAtual);
+  const mine=s.battle_my_score!=null?num(s.battle_my_score):0;
+  const opp=s.battle_opponent_score!=null?num(s.battle_opponent_score):num($("inimigo").value);
+  $("s1").textContent=fmt(mine);$("s2").textContent=fmt(opp);
+  $("adversario").textContent=s.battle_opponent?"Adversário: "+s.battle_opponent:(s.battle_active?"Batalha ativa":"Adversário: aguardando dados");
+  const total=mine+opp;$("barra").style.width=(total?mine/total*100:0)+"%";
+  $("diferenca").textContent=mine>=opp?"Você está na frente por "+fmt(mine-opp)+" pontos":"Faltam "+fmt(opp-mine)+" pontos para virar";
+  $("estadoPK").textContent=s.battle_active?"ATIVO":"—";
+  $("atualizacao").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR");
+  const list=await api("/api/events");if(Array.isArray(list))mostrarEventos(list);
+ }catch(e){$("conexao").textContent="🔴 Servidor indisponível"}
+}
+function mostrarEventos(list){
+ eventosCache=list;
+ window.eventosCache=list;
+ const gifts=list.filter(e=>e.type==="gift"),comments=list.filter(e=>e.type==="comment"),alerts=list.filter(e=>e.type==="alert");
+ $("totalPresentes").textContent=fmt(gifts.reduce((a,e)=>a+num(e.count),0));
+ $("totalComentarios").textContent=fmt(comments.length);$("totalEventos").textContent=fmt(list.length);
+ $("totalApoiadores").textContent=fmt(new Set(gifts.map(e=>e.user)).size);
+ $("totalMoedas").textContent=fmt(gifts.reduce((a,e)=>a+num(e.coins)*num(e.count),0));
+ $("presentes").innerHTML=gifts.length?gifts.slice(-40).reverse().map(e=>'<div class="event gift">🎁 <b>'+esc(e.gift)+'</b><br>De: '+esc(e.user)+'<br>Quantidade: '+fmt(e.count)+' • Pontos: '+fmt(e.points)+'</div>').join(""):"Nenhum presente recebido ainda.";
+ $("comentarios").innerHTML=comments.length?comments.slice(-35).reverse().map(e=>'<div class="event comment">💬 <b>'+esc(e.user)+'</b><br>'+esc(e.comment)+'</div>').join(""):"Nenhum comentário recebido ainda.";
+ const ranking={};gifts.forEach(e=>{const n=e.user||"Usuário";ranking[n]=(ranking[n]||0)+num(e.points)});
+ const top=Object.entries(ranking).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $("ranking").innerHTML=top.length?top.map((u,i)=>'<div class="top-user"><span>'+(i+1)+'. 🏅 '+esc(u[0])+'</span><b>'+fmt(u[1])+' pts</b></div>').join(""):"Ainda não há dados.";
+ $("alertas").innerHTML=alerts.length?alerts.slice(-20).reverse().map(e=>'<div class="event alert">🔔 '+esc(e.message)+'</div>').join(""):'<p class="muted">Nenhum alerta novo.</p>';
+ $("historicoEventos").innerHTML=list.length?list.slice(-40).reverse().map(e=>'<div class="event">'+esc(e.type)+" • "+esc(e.message||e.user||e.profile||e.opponent||"Evento registrado")+'</div>').join(""):"Nenhum evento ainda.";
+}
+function limparEventos(){$("historicoEventos").textContent="Apenas a visualização foi limpa. O servidor mantém os dados."}
+function mostrarTempo(){const m=Math.floor(segundos/60),s=segundos%60;$("tempo").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
+function iniciar(){if(intervalo)return;intervalo=setInterval(()=>{if(segundos>0)segundos--;mostrarTempo();if(segundos===15){$("alertaTempo").textContent="⚠️ FALTAM 15 SEGUNDOS!";if(navigator.vibrate)navigator.vibrate([200,100,200])}if(segundos===5){$("alertaTempo").textContent="🚨 FALTAM 5 SEGUNDOS!";if(navigator.vibrate)navigator.vibrate([300,100,300])}if(segundos===0){pausar();$("alertaTempo").textContent="🏁 TEMPO ENCERRADO!";if(navigator.vibrate)navigator.vibrate([500,200,500])}},1000)}
+function pausar(){clearInterval(intervalo);intervalo=null}
+function resetar(){pausar();segundos=300;mostrarTempo();$("alertaTempo").textContent="Aguardando início..."}
+function calcular(){const limite=Number($("limite").value),custo=Number($("custo").value),pontos=Number($("pontos").value);if(!Number.isFinite(limite)||limite<0||!custo||!pontos||custo<=0||pontos<=0){$("resultado").textContent="Preencha os valores corretamente.";return}const qtd=Math.floor(limite/custo),gasto=qtd*custo;$("resultado").innerHTML="🎁 Presentes: <b>"+fmt(qtd)+"</b><br>🪙 Moedas utilizadas: <b>"+fmt(gasto)+"</b><br>🪙 Restantes: <b>"+fmt(limite-gasto)+"</b><br>⭐ Pontos estimados: <b>"+fmt(qtd*pontos)+"</b>"}
+async function carregarHistorico(){try{const h=await api("/api/history");$("historicoBatalhas").innerHTML=h.length?h.map(b=>'<div class="event"><b>'+esc(b.result)+'</b> • @'+esc(b.profile)+'<br>Adversário: '+esc(b.opponent)+'<br>Placar: '+fmt(b.my_score)+' × '+fmt(b.opponent_score)+'<br><span class="small">'+esc((b.started_at||"").replace("T"," ").slice(0,19))+'</span></div>').join(""):'<p class="muted">Nenhuma batalha finalizada foi salva ainda.</p>'}catch(e){$("historicoBatalhas").textContent="Não foi possível carregar o histórico."}}
+$("inimigo").addEventListener("input",()=>{if(!$("s2").textContent||$("s2").textContent==="0")$("s2").textContent=fmt($("inimigo").value)});
+mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atualizar,4000);setInterval(carregarHistorico,30000);
+</script>
+<script>
+/* Battle Analyzer Pro — módulos extras. Carregar depois do script principal. */
+(() => {
+  "use strict";
+  const $x = id => document.getElementById(id);
+  const fmtX = n => (Number(n) || 0).toLocaleString("pt-BR");
+  const safeX = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const style = document.createElement("style");
+  style.textContent = `
+    .ba-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .ba-extra-box{background:#0c1428;border:1px solid #303b5c;border-radius:12px;padding:12px;min-width:0}
+    .ba-extra-box small{color:#94a3b8}.ba-extra-value{font-size:22px;font-weight:bold;margin-top:6px;overflow-wrap:anywhere}
+    .ba-extra-actions{display:flex;gap:7px;flex-wrap:wrap}.ba-extra-actions button{flex:1}
+    #baChart{width:100%;height:190px;display:block;background:#0c1428;border-radius:10px}
+    .ba-progress{height:12px;background:#334155;border-radius:20px;overflow:hidden;margin:10px 0}
+    .ba-progress>div{height:100%;width:0;background:#8b5cf6;transition:width .3s}
+    .ba-switch{display:flex;align-items:center;gap:8px;color:#c4b5fd;font-size:13px;margin:10px 0}
+    @media(max-width:360px){.ba-extra-grid{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(style);
+
+  function card(title, id, body) {
+    const el = document.createElement("section");
+    el.className = "card";
+    el.innerHTML = `<h3>${title}</h3>${body}`;
+    el.id = id;
+    const footer = document.querySelector("footer");
+    document.body.insertBefore(el, footer || null);
+  }
+
+  card("📈 Evolução e previsão", "baAnalytics", `
+    <div class="ba-extra-grid">
+      <div class="ba-extra-box"><small>Ritmo estimado — meu lado</small><div class="ba-extra-value" id="baRateMine">—</div><small>pontos por minuto</small></div>
+      <div class="ba-extra-box"><small>Previsão ao fim de 5 min</small><div class="ba-extra-value" id="baForecast">—</div><small>estimativa baseada no ritmo observado</small></div>
+    </div>
+    <p class="small" id="baForecastNote">Aguardando dados da batalha.</p>
+    <canvas id="baChart" width="700" height="220" aria-label="Gráfico de evolução do placar"></canvas>
+  `);
+
+  card("🎯 Meta de moedas da LIVE", "baGoal", `
+    <label for="baGoalInput">Defina sua meta de moedas</label>
+    <div class="row"><input id="baGoalInput" type="number" min="1" placeholder="Ex.: 5000"><button id="baGoalSave" class="green">Salvar meta</button></div>
+    <div class="ba-progress"><div id="baGoalBar"></div></div>
+    <p id="baGoalText" class="muted">Defina uma meta para acompanhar o progresso.</p>
+  `);
+
+  card("👑 Ranking VIP e apoiadores recorrentes", "baVip", `
+    <div class="ba-extra-grid">
+      <div class="ba-extra-box"><small>Novos apoiadores nesta sessão</small><div class="ba-extra-value" id="baNewSupporters">0</div></div>
+      <div class="ba-extra-box"><small>Apoiadores recorrentes</small><div class="ba-extra-value" id="baRepeatSupporters">0</div></div>
+    </div>
+    <div id="baVipList"><p class="muted">Aguardando presentes...</p></div>
+  `);
+
+  card("🔊 Alertas e relatório", "baTools", `
+    <label class="ba-switch"><input type="checkbox" id="baSound"> Ativar som para alertas importantes</label>
+    <div class="ba-extra-actions">
+      <button class="secondary" id="baReport">⬇ Exportar relatório CSV</button>
+      <button class="secondary" id="baResetChart">Zerar gráfico desta sessão</button>
+    </div>
+    <p class="small" id="baSoundNote">O som só toca depois de ser ativado por você.</p>
+  `);
+
+  const goalKey = "battleAnalyzerGoal";
+  const soundKey = "battleAnalyzerSound";
+  let goal = Number(localStorage.getItem(goalKey)) || 0;
+  let soundOn = localStorage.getItem(soundKey) === "1";
+  let snapshots = [];
+  let previousAlertCount = 0;
+  let lastSampleAt = 0;
+  let audioCtx = null;
+
+  const goalInput = $x("baGoalInput");
+  goalInput.value = goal || "";
+  $x("baSound").checked = soundOn;
+
+  $x("baGoalSave").addEventListener("click", () => {
+    const n = Math.floor(Number(goalInput.value));
+    if (!Number.isFinite(n) || n <= 0) return alert("Informe uma meta maior que zero.");
+    goal = n;
+    localStorage.setItem(goalKey, String(goal));
+    renderGoal();
+  });
+
+  $x("baSound").addEventListener("change", e => {
+    soundOn = e.target.checked;
+    localStorage.setItem(soundKey, soundOn ? "1" : "0");
+    if (soundOn) beep();
+    $x("baSoundNote").textContent = soundOn ? "Som ativado." : "Som desativado.";
+  });
+
+  function beep() {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.26);
+    } catch (_) {}
+  }
+
+  function currentScores() {
+    const a = Number($x("s1")?.textContent?.replace(/\D/g, "")) || 0;
+    const b = Number($x("s2")?.textContent?.replace(/\D/g, "")) || 0;
+    const giftCoins = Number($x("totalMoedas")?.textContent?.replace(/\D/g, "")) || 0;
+    return {a,b,giftCoins};
+  }
+
+  function renderGoal() {
+    const coins = currentScores().giftCoins;
+    const pct = goal ? Math.min(100, coins / goal * 100) : 0;
+    $x("baGoalBar").style.width = pct + "%";
+    $x("baGoalText").textContent = goal
+      ? `${fmtX(coins)} / ${fmtX(goal)} moedas • ${pct.toFixed(1).replace(".", ",")}% da meta${coins >= goal ? " • META ALCANÇADA!" : ""}`
+      : "Defina uma meta para acompanhar o progresso.";
+  }
+
+  function drawChart() {
+    const c = $x("baChart"), ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1;
+    for(let i=1;i<=4;i++){const y=i*h/5;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-12,y);ctx.stroke();}
+    if (snapshots.length < 2) {
+      ctx.fillStyle="#94a3b8";ctx.font="14px Arial";ctx.fillText("O gráfico será formado conforme os pontos forem atualizados.",45, h/2);
+      return;
+    }
+    const max = Math.max(1,...snapshots.flatMap(p=>[p.a,p.b]));
+    const xAt = i => 38 + i*(w-55)/(snapshots.length-1);
+    const yAt = v => h-18-(v/max)*(h-42);
+    [[ "a","#4ade80" ],["b","#facc15"]].forEach(([key,color])=>{
+      ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
+      snapshots.forEach((p,i)=>{const x=xAt(i),y=yAt(p[key]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.stroke();
+    });
+    ctx.fillStyle="#4ade80";ctx.fillText("Meu lado",40,16);
+    ctx.fillStyle="#facc15";ctx.fillText("Adversário",130,16);
+  }
+
+  function renderVip(list) {
+    const gifts = list.filter(e => e && e.type === "gift");
+    const stats = new Map();
+    gifts.forEach(e => {
+      const name = String(e.user || "Usuário");
+      const old = stats.get(name) || {points:0,gifts:0,coins:0};
+      old.points += Number(e.points) || 0;
+      old.gifts += Number(e.count) || 0;
+      old.coins += (Number(e.coins)||0) * (Number(e.count)||0);
+      stats.set(name,old);
+    });
+    const sorted = [...stats.entries()].sort((a,b)=>b[1].points-a[1].points);
+    $x("baNewSupporters").textContent = fmtX(sorted.filter(x=>x[1].gifts === 1).length);
+    $x("baRepeatSupporters").textContent = fmtX(sorted.filter(x=>x[1].gifts > 1).length);
+    $x("baVipList").innerHTML = sorted.length ? sorted.slice(0,10).map(([name,v],i)=>
+      `<div class="top-user"><span>${i+1}. ${i===0?"👑":"🏅"} ${safeX(name)}<br><small>${fmtX(v.gifts)} presentes • ${fmtX(v.coins)} moedas</small></span><b>${fmtX(v.points)} pts</b></div>`
+    ).join("") : '<p class="muted">Ainda não há apoiadores nesta sessão.</p>';
+  }
+
+  function updateExtras() {
+    const now = Date.now();
+    const s = currentScores();
+    if (now-lastSampleAt >= 4000) {
+      snapshots.push({t:now,a:s.a,b:s.b});
+      if (snapshots.length>120) snapshots.shift();
+      lastSampleAt = now;
+      drawChart();
+    }
+    let rate = 0, forecast = "—";
+    if (snapshots.length >= 2) {
+      const first=snapshots[0], last=snapshots[snapshots.length-1];
+      const minutes=(last.t-first.t)/60000;
+      if(minutes>0) rate=Math.max(0,(last.a-first.a)/minutes);
+      const remaining=300/60;
+      forecast=fmtX(Math.round(s.a+rate*remaining))+" pts";
+      $x("baForecastNote").textContent = `Estimativa simples: ${fmtX(Math.round(rate))} pontos/minuto observados. Não considera mudanças futuras no ritmo nem duração real restante.`;
+    }
+    $x("baRateMine").textContent = snapshots.length>=2 ? fmtX(Math.round(rate)) : "—";
+    $x("baForecast").textContent = forecast;
+    renderGoal();
+    const list = Array.isArray(window.eventosCache) ? window.eventosCache : [];
+    renderVip(list);
+    const alerts=list.filter(e=>e.type==="alert");
+    if(alerts.length>previousAlertCount && alerts.slice(previousAlertCount).some(e=>["turnaround","big_gift"].includes(e.alert_type))) beep();
+    previousAlertCount=alerts.length;
+  }
+
+  $x("baResetChart").addEventListener("click",()=>{snapshots=[];lastSampleAt=0;drawChart();$x("baRateMine").textContent="—";$x("baForecast").textContent="—";});
+  $x("baReport").addEventListener("click",()=>{
+    const list=Array.isArray(window.eventosCache)?window.eventosCache:[];
+    const gifts=list.filter(e=>e.type==="gift");
+    const rows=[["tipo","usuario","presente_comentario","quantidade","moedas_unitarias","pontos","data"]];
+    list.forEach(e=>rows.push([e.type||"",e.user||"",e.gift||e.comment||e.message||"",e.count||"",e.coins||"",e.points||"",e.timestamp||""]));
+    const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+    const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="battle-analyzer-relatorio-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  });
+
+  drawChart();
+  updateExtras();
+  setInterval(updateExtras,4000);
+})();
+
+</script>
+
+<script id="ba-pro-dashboard-logic">
+(()=>{
+ const byId=id=>document.getElementById(id);const value=id=>(byId(id)?.textContent||"0").trim();
+ const number=id=>Number(value(id).replace(/[^0-9,-]/g,"").replace(/\./g,"").replace(",","."))||0;
+ const fmt=n=>(Number(n)||0).toLocaleString("pt-BR");
+ function refresh(){
+  const mine=number("s1"),opp=number("s2"),coins=number("totalMoedas"),gifts=number("totalPresentes"),fans=number("totalApoiadores");
+  byId("baDashMine").textContent=fmt(mine);byId("baDashCoins").textContent=fmt(coins);byId("baDashGifts").textContent=fmt(gifts);byId("baDashFans").textContent=fmt(fans);
+  byId("baDashScoreA").textContent=fmt(mine);byId("baDashScoreB").textContent=fmt(opp);
+  const sum=mine+opp,pct=sum?mine/sum*100:50;byId("baDashBar").style.width=pct+"%";
+  const active=value("estadoPK").toUpperCase()==="ATIVO";byId("baDashState").textContent=active?"● BATALHA ATIVA":"○ AGUARDANDO BATALHA";byId("baDashState").style.color=active?"#4ade80":"#94a3b8";
+  const opponent=(byId("adversario")?.textContent||"").replace(/^Adversário:\s*/i,"").trim();byId("baDashOpponent").textContent=opponent&&opponent!=="aguardando dados"?opponent.toUpperCase():"ADVERSÁRIO";
+  const diff=Math.abs(mine-opp);byId("baDashDelta").textContent="Diferença: "+fmt(diff);
+  byId("baDashLead").textContent=mine===opp?"Batalha empatada":mine>opp?"Você está na frente":"Você está atrás";
+ }
+ function clock(){byId("baDashClock").textContent=new Date().toLocaleTimeString("pt-BR");}
+ refresh();clock();setInterval(refresh,1500);setInterval(clock,1000);
+})();
+</script>
+
+</body>
+</html>
