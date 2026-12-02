@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from TikTokLive import TikTokLiveClient
@@ -35,7 +36,8 @@ status = {
     "battle_active": False,
     "battle_opponent": None,
     "battle_my_score": None,
-    "battle_opponent_score": None
+    "battle_opponent_score": None,
+    "battle_debug": {}
 }
 
 
@@ -47,6 +49,16 @@ def registrar_evento(dados):
     events.append(dados)
     if len(events) > 200:
         del events[:-200]
+
+
+def obter(obj, campo, padrao=None):
+    if isinstance(obj, dict):
+        return obj.get(campo, padrao)
+    return getattr(obj, campo, padrao)
+
+
+def desembrulhar(obj):
+    return obter(obj, "value", obj)
 
 
 def colecao_para_lista(valor):
@@ -61,114 +73,198 @@ def colecao_para_lista(valor):
 
 def numero_seguro(valor):
     try:
-        return int(valor or 0)
+        if valor is None:
+            return 0
+        return int(valor)
     except (TypeError, ValueError):
         return 0
 
 
 def obter_id(usuario):
+    if not usuario:
+        return ""
+
     return str(
-        getattr(usuario, "user_id_str", None)
-        or getattr(usuario, "user_id", None)
-        or getattr(usuario, "anchor_id_str", None)
+        obter(usuario, "user_id_str")
+        or obter(usuario, "user_id")
+        or obter(usuario, "anchor_id_str")
+        or obter(usuario, "id")
         or ""
     )
+
+
+def dados_usuario(usuario):
+    usuario = desembrulhar(usuario)
+
+    return {
+        "id": obter_id(usuario),
+        "username": (
+            obter(usuario, "display_id")
+            or obter(usuario, "unique_id")
+            or obter(usuario, "username")
+            or ""
+        ),
+        "nickname": (
+            obter(usuario, "nick_name")
+            or obter(usuario, "nickname")
+            or obter(usuario, "display_name")
+            or ""
+        )
+    }
+
+
+def resumo_objeto(obj, profundidade=2):
+    if obj is None:
+        return None
+
+    if profundidade <= 0:
+        return str(obj)[:150]
+
+    if isinstance(obj, (str, int, float, bool)):
+        return obj
+
+    if isinstance(obj, dict):
+        return {
+            str(k): resumo_objeto(v, profundidade - 1)
+            for k, v in list(obj.items())[:20]
+        }
+
+    if isinstance(obj, (list, tuple)):
+        return [
+            resumo_objeto(v, profundidade - 1)
+            for v in list(obj)[:10]
+        ]
+
+    resultado = {}
+
+    campos = [
+        "user", "value", "user_id", "user_id_str",
+        "anchor_id_str", "display_id", "nick_name",
+        "nickname", "host_score", "score",
+        "diamond_score", "user_army",
+        "team_id", "team_total_score",
+        "team_users", "armies"
+    ]
+
+    for campo in campos:
+        valor = getattr(obj, campo, None)
+        if valor is not None:
+            resultado[campo] = resumo_objeto(
+                valor, profundidade - 1
+            )
+
+    if not resultado:
+        resultado["tipo"] = type(obj).__name__
+        resultado["texto"] = str(obj)[:150]
+
+    return resultado
+
+
+def atualizar_participantes(anchors):
+    global battle_hosts
+
+    encontrados = {}
+
+    for chave, wrapper in colecao_para_lista(anchors):
+        info = desembrulhar(wrapper)
+
+        usuario = (
+            obter(info, "user")
+            or obter(info, "anchor")
+            or obter(info, "host")
+        )
+
+        if not usuario:
+            usuario = info
+
+        dados = dados_usuario(usuario)
+
+        uid = dados["id"] or str(chave or "")
+
+        if not uid:
+            continue
+
+        encontrados[uid] = {
+            "username": dados["username"],
+            "nickname": dados["nickname"]
+        }
+
+    if encontrados:
+        battle_hosts = encontrados
 
 
 def atualizar_pontuacoes(armies):
     global battle_scores
 
-    for chave, army in colecao_para_lista(armies):
-        army = getattr(army, "value", army)
+    diagnostico = []
 
-        uid = str(chave or "")
+    for chave, wrapper in colecao_para_lista(armies):
+        army = desembrulhar(wrapper)
 
-        if not uid:
-            uid = (
-                obter_id(army)
-                or str(getattr(army, "host_id", "") or "")
-            )
-
-        if not uid:
-            continue
-
-        pontos = getattr(army, "host_score", None)
-
-        if pontos is None:
-            user_army = getattr(army, "user_army", None)
-
-            if user_army:
-                pontos = getattr(user_army, "score", None)
-
-        if pontos is None:
-            pontos = getattr(army, "score", 0)
-
-        battle_scores[uid] = numero_seguro(pontos)
-
-
-def atualizar_pontuacoes_equipes(team_armies):
-    global battle_scores
-
-    equipes_lidas = []
-
-    for chave, team in colecao_para_lista(team_armies):
-        team = getattr(team, "value", team)
-
-        total = numero_seguro(
-            getattr(team, "team_total_score", 0)
+        user_army = desembrulhar(
+            obter(army, "user_army")
         )
 
-        usuarios = getattr(team, "team_users", None) or []
+        uid = (
+            str(chave or "")
+            or str(obter(army, "anchor_id_str") or "")
+            or obter_id(user_army)
+        )
 
-        ids = []
+        host_score = obter(army, "host_score")
 
-        for _, usuario in colecao_para_lista(usuarios):
-            usuario = getattr(usuario, "value", usuario)
+        if host_score is None:
+            host_score = obter(user_army, "score")
 
-            uid = obter_id(usuario)
+        if host_score is None:
+            host_score = obter(army, "score")
 
-            if not uid:
-                user = getattr(usuario, "user", None)
-                if user:
-                    uid = obter_id(user)
+        pontos = numero_seguro(host_score)
 
-            if uid:
-                ids.append(uid)
-
-        equipes_lidas.append({
-            "team_id": str(
-                getattr(team, "team_id", chave or "")
-            ),
-            "score": total,
-            "users": ids
+        diagnostico.append({
+            "chave": str(chave),
+            "id_detectado": uid,
+            "host_score": str(host_score),
+            "pontos": pontos,
+            "dados": resumo_objeto(army)
         })
 
-        for uid in ids:
-            if uid in battle_hosts:
-                battle_scores[uid] = total
+        if uid:
+            battle_scores[uid] = pontos
+
+    status["battle_debug"] = {
+        "participantes": battle_hosts.copy(),
+        "placares": battle_scores.copy(),
+        "armies_recebidos": diagnostico
+    }
 
     registrar_evento({
-        "type": "team_scores",
-        "teams": equipes_lidas
+        "type": "battle_armies_debug",
+        "dados": diagnostico
     })
 
 
 def atualizar_placar_batalha():
     username = limpar_nome(status.get("profile"))
+
     meu_id = None
 
     for uid, info in battle_hosts.items():
-        if limpar_nome(info.get("username")) == username:
+        nomes = [
+            limpar_nome(info.get("username")),
+            limpar_nome(info.get("nickname"))
+        ]
+
+        if username in nomes:
             meu_id = uid
             break
 
     if meu_id is None:
         status["battle_my_score"] = None
         status["battle_opponent_score"] = None
-
         return
 
-    status["battle_my_score"] = battle_scores.get(meu_id, 0)
+    status["battle_my_score"] = battle_scores.get(meu_id)
 
     adversarios = [
         uid for uid in battle_hosts
@@ -186,7 +282,7 @@ def atualizar_placar_batalha():
         )
 
         status["battle_opponent_score"] = (
-            battle_scores.get(opponent_id, 0)
+            battle_scores.get(opponent_id)
         )
 
 
@@ -213,8 +309,8 @@ async def connect(data: dict):
     global client, task, score
     global battle_hosts, battle_scores, events
 
-    username = data.get(
-        "username", "gabilyofc"
+    username = str(
+        data.get("username", "gabilyofc")
     ).replace("@", "").strip()
 
     if not username:
@@ -228,16 +324,17 @@ async def connect(data: dict):
     battle_scores = {}
     events = []
 
-    status.update(
-        connected=False,
-        profile=username,
-        message="Conectando...",
-        score=0,
-        battle_active=False,
-        battle_opponent=None,
-        battle_my_score=None,
-        battle_opponent_score=None
-    )
+    status.update({
+        "connected": False,
+        "profile": username,
+        "message": "Conectando...",
+        "score": 0,
+        "battle_active": False,
+        "battle_opponent": None,
+        "battle_my_score": None,
+        "battle_opponent_score": None,
+        "battle_debug": {}
+    })
 
     client = TikTokLiveClient(unique_id="@" + username)
 
@@ -288,31 +385,11 @@ async def connect(data: dict):
     async def on_battle(event):
         global battle_hosts, battle_scores
 
-        battle_hosts = {}
         battle_scores = {}
 
         anchors = getattr(event, "anchors_info", None) or []
 
-        for _, wrapper in colecao_para_lista(anchors):
-            info = getattr(wrapper, "value", wrapper)
-            user = getattr(info, "user", None)
-
-            if not user:
-                continue
-
-            uid = obter_id(user)
-
-            if not uid:
-                continue
-
-            battle_hosts[uid] = {
-                "username": getattr(
-                    user, "display_id", ""
-                ) or "",
-                "nickname": getattr(
-                    user, "nick_name", ""
-                ) or ""
-            }
+        atualizar_participantes(anchors)
 
         atualizar_pontuacoes(
             getattr(event, "armies", None)
@@ -324,18 +401,19 @@ async def connect(data: dict):
 
         registrar_evento({
             "type": "battle",
-            "participants": list(battle_hosts.values()),
-            "scores": battle_scores.copy()
+            "participants": battle_hosts.copy(),
+            "scores": battle_scores.copy(),
+            "debug": resumo_objeto(event)
         })
 
     @client.on(LinkMicArmiesEvent)
     async def on_armies(event):
-        atualizar_pontuacoes(
-            getattr(event, "armies", None)
+        atualizar_participantes(
+            getattr(event, "anchors_info", None)
         )
 
-        atualizar_pontuacoes_equipes(
-            getattr(event, "team_armies", None)
+        atualizar_pontuacoes(
+            getattr(event, "armies", None)
         )
 
         atualizar_placar_batalha()
@@ -343,7 +421,10 @@ async def connect(data: dict):
         registrar_evento({
             "type": "battle_score",
             "scores": battle_scores.copy(),
-            "participants": list(battle_hosts.values())
+            "participants": battle_hosts.copy(),
+            "team_armies": resumo_objeto(
+                getattr(event, "team_armies", None)
+            )
         })
 
     task = asyncio.create_task(client.start())
