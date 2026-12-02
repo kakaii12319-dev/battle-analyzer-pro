@@ -326,7 +326,21 @@ def processar_evento_batalha(event):
     global battle_hosts, battle_scores, battle_started_at, last_battle_signature, last_lead, battle_supporters
     anchors = obter(event, "anchors_info")
     if anchors is not None:
-        atualizar_participantes(anchors)
+        novos = {}
+        for chave, wrapper in colecao_para_lista(anchors):
+            info = desembrulhar(wrapper)
+            usuario = obter(info, "user") or obter(info, "anchor") or obter(info, "host") or info
+            dados = dados_usuario(usuario)
+            uid = dados["id"] or str(chave or "") or obter_id(info)
+            if uid:
+                novos[uid] = {"username": dados["username"], "nickname": dados["nickname"]}
+        nova_assinatura = tuple(sorted(novos))
+        if battle_started_at and novos and last_battle_signature and nova_assinatura != last_battle_signature:
+            salvar_batalha()
+            battle_scores = {}
+            battle_hosts = {}
+            last_lead = None
+        battle_hosts = novos
     atualizar_pontuacoes(obter(event, "armies"), obter(event, "team_armies"))
     atualizar_placar_batalha()
     action = obter(event, "action")
