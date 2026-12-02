@@ -40,6 +40,21 @@ status = {
     "battle_debug": {}
 }
 
+# Possíveis nomes de campos de pontuação encontrados
+# em diferentes estruturas de eventos do TikTokLive.
+SCORE_KEYS = {
+    "host_score",
+    "score",
+    "diamond_score",
+    "total_score",
+    "team_total_score",
+    "battle_score",
+    "points",
+    "total_points",
+    "total_diamond_count",
+    "current_score",
+}
+
 
 def limpar_nome(nome):
     return str(nome or "").replace("@", "").strip().lower()
@@ -54,6 +69,7 @@ def registrar_evento(dados):
 def obter(obj, campo, padrao=None):
     if isinstance(obj, dict):
         return obj.get(campo, padrao)
+
     return getattr(obj, campo, padrao)
 
 
@@ -73,24 +89,36 @@ def colecao_para_lista(valor):
 
 def numero_seguro(valor):
     try:
-        if valor is None:
-            return 0
-        return int(valor)
+        if valor is None or isinstance(valor, bool):
+            return None
+
+        if isinstance(valor, str):
+            valor = valor.strip().replace(",", "")
+            if not valor:
+                return None
+
+        return int(float(valor))
+
     except (TypeError, ValueError):
-        return 0
+        return None
 
 
 def obter_id(usuario):
     if not usuario:
         return ""
 
-    return str(
-        obter(usuario, "user_id_str")
-        or obter(usuario, "user_id")
-        or obter(usuario, "anchor_id_str")
-        or obter(usuario, "id")
-        or ""
-    )
+    for campo in (
+        "user_id_str",
+        "user_id",
+        "anchor_id_str",
+        "id",
+    ):
+        valor = obter(usuario, campo)
+
+        if valor is not None:
+            return str(valor)
+
+    return ""
 
 
 def dados_usuario(usuario):
@@ -113,51 +141,175 @@ def dados_usuario(usuario):
     }
 
 
-def resumo_objeto(obj, profundidade=2):
+def para_dict(obj):
+    """Converte objetos e estruturas do evento para diagnóstico."""
+
     if obj is None:
         return None
-
-    if profundidade <= 0:
-        return str(obj)[:150]
 
     if isinstance(obj, (str, int, float, bool)):
         return obj
 
     if isinstance(obj, dict):
         return {
-            str(k): resumo_objeto(v, profundidade - 1)
-            for k, v in list(obj.items())[:20]
+            str(k): para_dict(v)
+            for k, v in list(obj.items())[:40]
         }
 
     if isinstance(obj, (list, tuple)):
-        return [
-            resumo_objeto(v, profundidade - 1)
-            for v in list(obj)[:10]
-        ]
+        return [para_dict(v) for v in list(obj)[:30]]
 
     resultado = {}
 
     campos = [
-        "user", "value", "user_id", "user_id_str",
-        "anchor_id_str", "display_id", "nick_name",
-        "nickname", "host_score", "score",
-        "diamond_score", "user_army",
-        "team_id", "team_total_score",
-        "team_users", "armies"
+        "user",
+        "value",
+        "user_id",
+        "user_id_str",
+        "anchor_id_str",
+        "display_id",
+        "nick_name",
+        "nickname",
+        "host_score",
+        "score",
+        "diamond_score",
+        "total_score",
+        "total_points",
+        "total_diamond_count",
+        "current_score",
+        "battle_score",
+        "team_total_score",
+        "user_army",
+        "team_id",
+        "team_users",
+        "armies",
+        "anchors_info",
+        "team_armies",
+        "points",
     ]
 
     for campo in campos:
-        valor = getattr(obj, campo, None)
+        try:
+            valor = getattr(obj, campo, None)
+        except Exception:
+            valor = None
+
         if valor is not None:
-            resultado[campo] = resumo_objeto(
-                valor, profundidade - 1
-            )
+            resultado[campo] = para_dict(valor)
 
     if not resultado:
         resultado["tipo"] = type(obj).__name__
-        resultado["texto"] = str(obj)[:150]
+        resultado["texto"] = str(obj)[:300]
 
     return resultado
+
+
+def procurar_pontuacao(obj, profundidade=6):
+    """
+    Procura campos de pontuação conhecidos dentro de objetos
+    aninhados. Retorna None quando não encontra pontuação.
+    """
+
+    if obj is None or profundidade < 0:
+        return None, None
+
+    if isinstance(obj, dict):
+        # Primeiro procura campos de pontuação neste nível.
+        for chave, valor in obj.items():
+            if str(chave).lower() in SCORE_KEYS:
+                numero = numero_seguro(valor)
+
+                if numero is not None:
+                    return numero, str(chave)
+
+        # Depois procura nos objetos internos.
+        for valor in obj.values():
+            pontos, campo = procurar_pontuacao(
+                valor, profundidade - 1
+            )
+
+            if pontos is not None:
+                return pontos, campo
+
+        return None, None
+
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            pontos, campo = procurar_pontuacao(
+                item, profundidade - 1
+            )
+
+            if pontos is not None:
+                return pontos, campo
+
+        return None, None
+
+    for campo in SCORE_KEYS:
+        try:
+            valor = getattr(obj, campo, None)
+        except Exception:
+            valor = None
+
+        if valor is not None:
+            numero = numero_seguro(valor)
+
+            if numero is not None:
+                return numero, campo
+
+    # Algumas versões guardam os dados em __dict__.
+    try:
+        dados = vars(obj)
+    except (TypeError, AttributeError):
+        dados = {}
+
+    if dados:
+        return procurar_pontuacao(
+            dados, profundidade - 1
+        )
+
+    return None, None
+
+
+def encontrar_id_no_objeto(obj, chave=None):
+    """Tenta identificar o participante associado a um placar."""
+
+    if chave is not None:
+        chave_texto = str(chave)
+
+        if chave_texto.isdigit():
+            return chave_texto
+
+    if obj is None:
+        return ""
+
+    for campo in (
+        "anchor_id_str",
+        "user_id_str",
+        "user_id",
+        "id",
+    ):
+        valor = obter(obj, campo)
+
+        if valor is not None:
+            return str(valor)
+
+    usuario = obter(obj, "user")
+
+    if usuario:
+        uid = obter_id(usuario)
+
+        if uid:
+            return uid
+
+    user_army = obter(obj, "user_army")
+
+    if user_army:
+        uid = obter_id(user_army)
+
+        if uid:
+            return uid
+
+    return ""
 
 
 def atualizar_participantes(anchors):
@@ -182,6 +334,9 @@ def atualizar_participantes(anchors):
         uid = dados["id"] or str(chave or "")
 
         if not uid:
+            uid = encontrar_id_no_objeto(info)
+
+        if not uid:
             continue
 
         encontrados[uid] = {
@@ -193,44 +348,40 @@ def atualizar_participantes(anchors):
         battle_hosts = encontrados
 
 
-def atualizar_pontuacoes(armies):
-    global battle_scores
+def atualizar_pontuacoes(armies, team_armies=None):
+    """
+    Atualiza somente quando encontra um valor de pontuação.
+    Se o evento vier sem pontuação, mantém o último valor válido.
+    """
 
     diagnostico = []
 
-    for chave, wrapper in colecao_para_lista(armies):
-        army = desembrulhar(wrapper)
+    fontes = [
+        ("armies", armies),
+        ("team_armies", team_armies),
+    ]
 
-        user_army = desembrulhar(
-            obter(army, "user_army")
-        )
+    for nome_fonte, colecao in fontes:
+        for chave, wrapper in colecao_para_lista(colecao):
+            army = desembrulhar(wrapper)
 
-        uid = (
-            str(chave or "")
-            or str(obter(army, "anchor_id_str") or "")
-            or obter_id(user_army)
-        )
+            uid = encontrar_id_no_objeto(army, chave)
 
-        host_score = obter(army, "host_score")
+            pontos, campo = procurar_pontuacao(army)
 
-        if host_score is None:
-            host_score = obter(user_army, "score")
+            diagnostico.append({
+                "fonte": nome_fonte,
+                "chave": str(chave),
+                "id_detectado": uid,
+                "pontos_encontrados": pontos,
+                "campo_encontrado": campo,
+                "dados": para_dict(army)
+            })
 
-        if host_score is None:
-            host_score = obter(army, "score")
-
-        pontos = numero_seguro(host_score)
-
-        diagnostico.append({
-            "chave": str(chave),
-            "id_detectado": uid,
-            "host_score": str(host_score),
-            "pontos": pontos,
-            "dados": resumo_objeto(army)
-        })
-
-        if uid:
-            battle_scores[uid] = pontos
+            # Não substitui um placar válido por zero
+            # quando o evento não contém pontuação.
+            if uid and pontos is not None:
+                battle_scores[uid] = pontos
 
     status["battle_debug"] = {
         "participantes": battle_hosts.copy(),
@@ -255,7 +406,7 @@ def atualizar_placar_batalha():
             limpar_nome(info.get("nickname"))
         ]
 
-        if username in nomes:
+        if username and username in nomes:
             meu_id = uid
             break
 
@@ -294,6 +445,15 @@ def home():
     }
 
 
+@app.get("/api/health")
+def health():
+    return {
+        "ok": True,
+        "connected": status["connected"],
+        "profile": status["profile"]
+    }
+
+
 @app.get("/api/status")
 def get_status():
     return status
@@ -301,7 +461,7 @@ def get_status():
 
 @app.get("/api/events")
 def get_events():
-    return events[-50:]
+    return events[-100:]
 
 
 @app.post("/api/connect")
@@ -310,7 +470,7 @@ async def connect(data: dict):
     global battle_hosts, battle_scores, events
 
     username = str(
-        data.get("username", "gabilyofc")
+        data.get("username", "")
     ).replace("@", "").strip()
 
     if not username:
@@ -336,7 +496,9 @@ async def connect(data: dict):
         "battle_debug": {}
     })
 
-    client = TikTokLiveClient(unique_id="@" + username)
+    client = TikTokLiveClient(
+        unique_id="@" + username
+    )
 
     @client.on(ConnectEvent)
     async def on_connect(event):
@@ -344,6 +506,11 @@ async def connect(data: dict):
             connected=True,
             message="LIVE conectada!"
         )
+
+        registrar_evento({
+            "type": "connected",
+            "profile": username
+        })
 
     @client.on(GiftEvent)
     async def on_gift(event):
@@ -366,7 +533,9 @@ async def connect(data: dict):
 
         registrar_evento({
             "type": "gift",
-            "user": getattr(event.user, "nickname", ""),
+            "user": getattr(
+                event.user, "nickname", ""
+            ),
             "gift": gift.name,
             "count": quantity,
             "coins": coins,
@@ -377,7 +546,9 @@ async def connect(data: dict):
     async def on_comment(event):
         registrar_evento({
             "type": "comment",
-            "user": getattr(event.user, "nickname", ""),
+            "user": getattr(
+                event.user, "nickname", ""
+            ),
             "comment": event.comment
         })
 
@@ -385,14 +556,31 @@ async def connect(data: dict):
     async def on_battle(event):
         global battle_hosts, battle_scores
 
-        battle_scores = {}
+        participantes_anteriores = set(
+            battle_hosts.keys()
+        )
 
-        anchors = getattr(event, "anchors_info", None) or []
+        anchors = getattr(
+            event, "anchors_info", None
+        )
 
         atualizar_participantes(anchors)
 
+        participantes_novos = set(
+            battle_hosts.keys()
+        )
+
+        # Só limpa o placar se os participantes mudaram.
+        if (
+            participantes_anteriores
+            and participantes_novos
+            and participantes_anteriores != participantes_novos
+        ):
+            battle_scores = {}
+
         atualizar_pontuacoes(
-            getattr(event, "armies", None)
+            getattr(event, "armies", None),
+            getattr(event, "team_armies", None)
         )
 
         status["battle_active"] = bool(battle_hosts)
@@ -403,7 +591,7 @@ async def connect(data: dict):
             "type": "battle",
             "participants": battle_hosts.copy(),
             "scores": battle_scores.copy(),
-            "debug": resumo_objeto(event)
+            "debug": para_dict(event)
         })
 
     @client.on(LinkMicArmiesEvent)
@@ -413,8 +601,11 @@ async def connect(data: dict):
         )
 
         atualizar_pontuacoes(
-            getattr(event, "armies", None)
+            getattr(event, "armies", None),
+            getattr(event, "team_armies", None)
         )
+
+        status["battle_active"] = bool(battle_hosts)
 
         atualizar_placar_batalha()
 
@@ -422,7 +613,7 @@ async def connect(data: dict):
             "type": "battle_score",
             "scores": battle_scores.copy(),
             "participants": battle_hosts.copy(),
-            "team_armies": resumo_objeto(
+            "team_armies": para_dict(
                 getattr(event, "team_armies", None)
             )
         })
@@ -445,13 +636,13 @@ async def disconnect():
     client = None
     task = None
 
-    status.update(
-        connected=False,
-        message="Desconectado",
-        battle_active=False,
-        battle_opponent=None,
-        battle_my_score=None,
-        battle_opponent_score=None
-    )
+    status.update({
+        "connected": False,
+        "message": "Desconectado",
+        "battle_active": False,
+        "battle_opponent": None,
+        "battle_my_score": None,
+        "battle_opponent_score": None
+    })
 
     return {"message": "Desconectado"}
