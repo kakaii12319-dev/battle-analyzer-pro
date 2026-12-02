@@ -393,15 +393,18 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
   }
 
   $x("baResetChart").addEventListener("click",()=>{snapshots=[];lastSampleAt=0;drawChart();$x("baRateMine").textContent="—";$x("baForecast").textContent="—";});
-  $x("baReport").addEventListener("click",()=>{
+  $x("baReport").addEventListener("click",async()=>{
     const list=Array.isArray(window.eventosCache)?window.eventosCache:[];
-    const gifts=list.filter(e=>e.type==="gift");
-    const rows=[["tipo","usuario","presente_comentario","quantidade","moedas_unitarias","pontos","data"]];
-    list.forEach(e=>rows.push([e.type||"",e.user||"",e.gift||e.comment||e.message||"",e.count||"",e.coins||"",e.points||"",e.timestamp||""]));
-    const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
-    const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+    const rows=[["tipo","perfil","usuario_ou_adversario","detalhe","quantidade","moedas","pontos","resultado","placar","duracao_segundos","data"]];
+    list.forEach(e=>rows.push([e.type||"evento",e.profile||"",e.user||e.opponent||"",e.gift||e.comment||e.message||"",e.count||"",e.coins||"",e.points||"",e.result||"", "", "",e.timestamp||""]));
+    try{
+      const battles=await fetch("https://battle-analyzer-pro.onrender.com/api/history?limit=200",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("history");return r.json()});
+      battles.forEach(b=>rows.push(["batalha",b.profile||"",b.opponent||"", "Apoiadores: "+(b.supporters||[]).map(x=>x.user+" ("+x.points+" pts)").join(", "), "", "", "", b.result||"", (b.my_score??0)+" x "+(b.opponent_score??0), b.duration_seconds||0,b.ended_at||""]));
+    }catch(e){alert("Não foi possível incluir o histórico completo de batalhas. Será exportada apenas a sessão atual.")}
+    const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+    const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="battle-analyzer-relatorio-"+new Date().toISOString().slice(0,10)+".csv";
+    a.href=url;a.download="battle-analyzer-relatorio-completo-"+new Date().toISOString().slice(0,10)+".csv";
     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   });
 
