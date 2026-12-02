@@ -1,519 +1,127 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101322">
-<title>Battle Analyzer Pro</title>
-
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101322"><title>Battle Analyzer Pro</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#0b1020;color:#fff;
- font-family:Arial,sans-serif;padding:14px;
-}
-header{text-align:center;padding:12px 0 18px}
-header h1{
- margin:0;color:#a78bfa;font-size:26px;
- letter-spacing:1px;
-}
-header p{color:#94a3b8;font-size:13px}
-.card{
- background:linear-gradient(145deg,#1b2440,#151b30);
- border:1px solid #303b5c;
- padding:16px;border-radius:17px;margin:13px 0;
- box-shadow:0 8px 22px #0003;
-}
-h3{margin:0 0 13px;color:#c4b5fd;font-size:17px}
-label{
- display:block;margin:12px 0 6px;
- color:#c4b5fd;font-size:13px;
-}
-input{
- width:100%;padding:13px;border:1px solid #46516e;
- background:#0c1325;color:white;border-radius:10px;
- font-size:16px;outline:none;
-}
-button{
- border:0;border-radius:10px;padding:12px 14px;
- background:#7c3aed;color:white;font-weight:bold;
- font-size:14px;margin:5px 2px;cursor:pointer;
-}
-button.secondary{background:#334155}
-button.green{background:#059669}
-button.red{background:#be123c}
-button:active{transform:scale(.97)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.metric{
- background:#0d1529;padding:13px;border-radius:12px;
- text-align:center;min-width:0;
-}
-.metric small{color:#94a3b8;font-size:11px}
-.score{font-size:25px;font-weight:bold;margin-top:7px}
-.auto-score{
- font-size:36px;color:#4ade80;text-align:center;
- font-weight:bold;padding:8px;
-}
-.timer{
- font-size:48px;text-align:center;
- color:#facc15;font-weight:bold;
-}
-.event{
- background:#0c1428;padding:11px;border-radius:10px;
- margin:8px 0;overflow-wrap:anywhere;font-size:13px;
-}
-.gift{border-left:4px solid #a78bfa}
-.comment{border-left:4px solid #38bdf8}
-#conexao{color:#facc15;font-weight:bold}
-.muted{color:#94a3b8;font-size:12px}
-.live-frame{
- width:100%;aspect-ratio:9/16;max-height:520px;
- border:0;border-radius:13px;background:#050816;
-}
-.live-placeholder{
- background:#080d1b;border-radius:13px;
- aspect-ratio:9/16;max-height:520px;
- display:flex;align-items:center;justify-content:center;
- flex-direction:column;text-align:center;color:#94a3b8;
- padding:20px;
-}
-.pill{
- display:inline-block;padding:5px 9px;
- border-radius:20px;background:#164e3b;
- color:#86efac;font-size:11px;font-weight:bold;
-}
-.bar{
- height:9px;background:#334155;border-radius:20px;
- overflow:hidden;margin:10px 0;
-}
-.bar div{height:100%;background:#8b5cf6;width:0%}
-.event-list{max-height:350px;overflow:auto}
-.top-user{
- display:flex;justify-content:space-between;
- gap:8px;padding:10px;background:#0c1428;
- border-radius:9px;margin:7px 0;font-size:13px;
-}
-.section-title{display:flex;justify-content:space-between;align-items:center}
-footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
-a{color:#c4b5fd}
-</style>
-</head>
-
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif;padding:14px}
+header{text-align:center;padding:12px 0 18px}header h1{margin:0;color:#a78bfa;font-size:25px;letter-spacing:1px}header p,.muted{color:#94a3b8;font-size:12px}
+.card{background:linear-gradient(145deg,#1b2440,#151b30);border:1px solid #303b5c;padding:16px;border-radius:17px;margin:13px 0;box-shadow:0 8px 22px #0003}
+h3{margin:0 0 13px;color:#c4b5fd;font-size:17px}label{display:block;margin:12px 0 6px;color:#c4b5fd;font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid #46516e;background:#0c1325;color:white;border-radius:10px;font-size:16px;outline:none}
+button{border:0;border-radius:10px;padding:12px 14px;background:#7c3aed;color:white;font-weight:bold;font-size:13px;margin:5px 2px;cursor:pointer}
+button.secondary{background:#334155}button.green{background:#059669}button.red{background:#be123c}button:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:#0d1529;padding:13px 7px;border-radius:12px;text-align:center;min-width:0}.metric small{color:#94a3b8;font-size:11px}.score{font-size:24px;font-weight:bold;margin-top:7px;overflow-wrap:anywhere}
+.auto-score{font-size:35px;color:#4ade80;text-align:center;font-weight:bold;padding:8px}.timer{font-size:46px;text-align:center;color:#facc15;font-weight:bold}
+.event{background:#0c1428;padding:11px;border-radius:10px;margin:8px 0;overflow-wrap:anywhere;font-size:13px}.gift{border-left:4px solid #a78bfa}.comment{border-left:4px solid #38bdf8}.alert{border-left:4px solid #f59e0b}
+#conexao{color:#facc15;font-weight:bold}.live-frame{width:100%;aspect-ratio:9/16;max-height:520px;border:0;border-radius:13px;background:#050816}
+.live-placeholder{background:#080d1b;border-radius:13px;aspect-ratio:9/16;max-height:420px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#94a3b8;padding:20px}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#164e3b;color:#86efac;font-size:11px;font-weight:bold}
+.bar{height:9px;background:#334155;border-radius:20px;overflow:hidden;margin:10px 0}.bar div{height:100%;background:#8b5cf6;width:0%;transition:width .3s}
+.event-list{max-height:330px;overflow:auto}.top-user{display:flex;justify-content:space-between;gap:8px;padding:10px;background:#0c1428;border-radius:9px;margin:7px 0;font-size:13px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.row{display:flex;gap:6px;align-items:center}.row input{flex:1;min-width:0}.row button{white-space:nowrap}
+footer{text-align:center;color:#64748b;font-size:11px;padding:20px}.small{font-size:11px;color:#94a3b8}.profile-item{display:flex;justify-content:space-between;align-items:center;background:#0c1428;padding:8px 10px;border-radius:9px;margin:6px 0}
+@media(max-width:360px){.three{grid-template-columns:1fr 1fr}.score{font-size:20px}}
+</style></head>
 <body>
-
-<header>
- <h1>⚔️ BATTLE ANALYZER PRO</h1>
- <p>Central profissional de análise TikTok LIVE</p>
- <span class="pill" id="selo">AGUARDANDO CONEXÃO</span>
-</header>
+<header><h1>⚔️ BATTLE ANALYZER PRO</h1><p>Central profissional de análise TikTok LIVE</p><span class="pill" id="selo">AGUARDANDO CONEXÃO</span></header>
 
 <div class="card">
- <h3>📡 Conectar à LIVE</h3>
- <label>Usuário do TikTok</label>
- <input id="perfil" value="jvdo71" placeholder="@usuario">
- <button class="green" onclick="conectar()">⚡ Conectar LIVE</button>
- <button class="red" onclick="desconectar()">Desconectar</button>
- <p id="conexao">Verificando servidor...</p>
- <p id="status" class="muted">Aguardando conexão</p>
+<h3>📡 Conexão e perfis</h3>
+<label>Usuário do TikTok</label><div class="row"><input id="perfil" value="jvdo71" placeholder="@usuario"><button class="green" onclick="conectar()">Conectar</button></div>
+<button class="red" onclick="desconectar()">Desconectar</button><p id="conexao">Verificando servidor...</p><p id="status" class="muted">Aguardando conexão</p>
+<label>Perfis salvos</label><div class="row"><select id="perfis" onchange="selecionarPerfil()"><option value="">Selecione um perfil</option></select><button class="secondary" onclick="salvarPerfil()">＋ Salvar</button></div><div id="listaPerfis"></div>
+<p class="small">Uma LIVE por vez. Selecione outro perfil depois de desconectar o atual.</p>
 </div>
 
-<div class="card">
- <div class="section-title">
-  <h3>📺 Transmissão ao vivo</h3>
-  <span class="pill" id="liveStatus">OFFLINE</span>
- </div>
- <div id="playerArea" class="live-placeholder">
-  <div style="font-size:45px">▶️</div>
-  <b>Player experimental</b>
-  <p class="muted">Conecte uma LIVE para tentar carregar a transmissão.</p>
- </div>
- <button class="secondary" onclick="abrirTikTok()">Abrir LIVE no TikTok ↗</button>
- <p class="muted">Se o TikTok bloquear a reprodução incorporada, use o botão acima.</p>
-</div>
+<div class="card"><div class="section-title"><h3>📺 Transmissão ao vivo</h3><span class="pill" id="liveStatus">OFFLINE</span></div>
+<div id="playerArea" class="live-placeholder"><div style="font-size:45px">▶️</div><b>Player experimental</b><p class="muted">Conecte uma LIVE para tentar carregar a transmissão.</p></div>
+<button class="secondary" onclick="abrirTikTok()">Abrir LIVE no TikTok ↗</button><p class="muted">O TikTok pode bloquear a reprodução incorporada.</p></div>
 
-<div class="card">
- <h3>🏆 Pontuação automática</h3>
- <div class="auto-score" id="pontuacao">0</div>
- <p class="muted" style="text-align:center">Pontos estimados pelos presentes</p>
- <p id="atualizacao" class="muted" style="text-align:center">Aguardando dados...</p>
-</div>
+<div class="card"><h3>🏆 Pontuação de presentes</h3><div class="auto-score" id="pontuacao">0</div><p class="muted" style="text-align:center">Pontos estimados pelos presentes recebidos</p><p id="atualizacao" class="muted" style="text-align:center">Aguardando dados...</p></div>
 
-<div class="card">
- <h3>⚔️ Placar da batalha</h3>
- <p id="adversario" style="text-align:center;color:#c4b5fd">Adversário: aguardando dados</p>
- <div class="grid">
-  <div class="metric">
-   <small>Meu lado</small>
-   <div class="score" id="s1" style="color:#4ade80">0</div>
-  </div>
-  <div class="metric">
-   <small>Adversário</small>
-   <div class="score" id="s2" style="color:#facc15">0</div>
-  </div>
- </div>
- <div class="bar"><div id="barra"></div></div>
- <p id="diferenca" class="muted" style="text-align:center">Aguardando placar</p>
- <label>Pontuação manual do adversário (opcional)</label>
- <input id="inimigo" type="number" value="0">
-</div>
+<div class="card"><h3>⚔️ Placar oficial da batalha</h3><p id="adversario" style="text-align:center;color:#c4b5fd">Adversário: aguardando dados</p>
+<div class="grid"><div class="metric"><small>Meu lado</small><div class="score" id="s1" style="color:#4ade80">0</div></div><div class="metric"><small>Adversário</small><div class="score" id="s2" style="color:#facc15">0</div></div></div>
+<div class="bar"><div id="barra"></div></div><p id="diferenca" class="muted" style="text-align:center">Aguardando placar</p>
+<label>Pontuação manual do adversário (opcional)</label><input id="inimigo" type="number" value="0"></div>
 
-<div class="card">
- <h3>📊 Estatísticas da LIVE</h3>
- <div class="three">
-  <div class="metric">
-   <small>Presentes</small>
-   <div class="score" id="totalPresentes">0</div>
-  </div>
-  <div class="metric">
-   <small>Comentários</small>
-   <div class="score" id="totalComentarios">0</div>
-  </div>
-  <div class="metric">
-   <small>Eventos</small>
-   <div class="score" id="totalEventos">0</div>
-  </div>
- </div>
-</div>
+<div class="card"><h3>📊 Estatísticas da LIVE</h3><div class="three">
+<div class="metric"><small>Presentes</small><div class="score" id="totalPresentes">0</div></div><div class="metric"><small>Comentários</small><div class="score" id="totalComentarios">0</div></div><div class="metric"><small>Eventos</small><div class="score" id="totalEventos">0</div></div>
+<div class="metric"><small>Apoiadores</small><div class="score" id="totalApoiadores">0</div></div><div class="metric"><small>Moedas estimadas</small><div class="score" id="totalMoedas">0</div></div><div class="metric"><small>Estado PK</small><div class="score" id="estadoPK">—</div></div></div></div>
 
-<div class="card">
- <h3>🎁 Presentes recebidos</h3>
- <div id="presentes" class="event-list">
-  Aguardando presentes...
- </div>
-</div>
+<div class="card"><h3>🔔 Alertas inteligentes</h3><div id="alertas" class="event-list"><p class="muted">Os alertas aparecerão aqui.</p></div></div>
+<div class="card"><h3>🎁 Presentes recebidos</h3><div id="presentes" class="event-list">Aguardando presentes...</div></div>
+<div class="card"><h3>💬 Comentários ao vivo</h3><div id="comentarios" class="event-list">Aguardando comentários...</div></div>
+<div class="card"><h3>🥇 Ranking de apoiadores</h3><div id="ranking">Aguardando presentes...</div></div>
 
-<div class="card">
- <h3>💬 Comentários ao vivo</h3>
- <div id="comentarios" class="event-list">
-  Aguardando comentários...
- </div>
-</div>
+<div class="card"><h3>⏱️ Cronômetro da batalha</h3><div class="timer" id="tempo">05:00</div><div class="grid"><button class="green" onclick="iniciar()">Iniciar</button><button class="secondary" onclick="pausar()">Pausar</button></div><button class="red" onclick="resetar()">Reiniciar</button><p id="alertaTempo" style="text-align:center;color:#facc15">Aguardando início...</p></div>
 
-<div class="card">
- <h3>🥇 Ranking de apoiadores</h3>
- <div id="ranking">Aguardando presentes...</div>
-</div>
+<div class="card"><h3>🗂️ Histórico de batalhas</h3><button class="secondary" onclick="carregarHistorico()">Atualizar histórico</button><div id="historicoBatalhas" class="event-list"><p class="muted">Carregando...</p></div></div>
+<div class="card"><h3>🎁 Calculadora de presentes</h3><label>Seu limite de moedas</label><input id="limite" type="number" placeholder="Ex.: 1000"><label>Moedas por presente</label><input id="custo" type="number" value="100"><label>Pontos estimados por presente</label><input id="pontos" type="number" value="100"><button onclick="calcular()">Calcular combinação</button><div id="resultado" class="event">Informe seu limite para calcular.</div></div>
 
-<div class="card">
- <h3>⏱️ Cronômetro da batalha</h3>
- <div class="timer" id="tempo">05:00</div>
- <div class="grid">
-  <button class="green" onclick="iniciar()">Iniciar</button>
-  <button class="secondary" onclick="pausar()">Pausar</button>
- </div>
- <button class="red" onclick="resetar()">Reiniciar</button>
- <p id="alerta" style="text-align:center;color:#facc15">Aguardando início...</p>
-</div>
-
-<div class="card">
- <h3>🎁 Calculadora de presentes</h3>
- <label>Seu limite de moedas</label>
- <input id="limite" type="number" placeholder="Ex.: 1000">
- <label>Moedas por presente</label>
- <input id="custo" type="number" value="100">
- <label>Pontos estimados por presente</label>
- <input id="pontos" type="number" value="100">
- <button onclick="calcular()">Calcular combinação</button>
- <div id="resultado" class="event">Informe seu limite para calcular.</div>
-</div>
-
-<div class="card">
- <h3>🧾 Histórico de eventos</h3>
- <button class="secondary" onclick="limparEventos()">Limpar histórico da tela</button>
- <div id="historico" class="event-list muted">Nenhum evento ainda.</div>
-</div>
-
-<footer>
- Battle Analyzer Pro • Painel experimental de análise
-</footer>
+<div class="card"><h3>🧾 Histórico de eventos</h3><button class="secondary" onclick="limparEventos()">Limpar histórico da tela</button><div id="historicoEventos" class="event-list muted">Nenhum evento ainda.</div></div>
+<footer>Battle Analyzer Pro • Painel profissional de análise</footer>
 
 <script>
 const API="https://battle-analyzer-pro.onrender.com";
-
-let segundos=300;
-let intervalo=null;
-let pontuacaoAtual=0;
-let perfilAtual="";
-let ultimoHistorico=[];
-let rankingUsuarios={};
-let eventosRecebidos=[];
-
-function numero(v){
- return Number(v)||0;
-}
-
-function formatar(v){
- return numero(v).toLocaleString("pt-BR");
-}
-
-function escapar(v){
- const d=document.createElement("div");
- d.textContent=String(v??"");
- return d.innerHTML;
-}
-
+let segundos=300, intervalo=null, pontuacaoAtual=0, perfilAtual="", eventosCache=[];
+const $=id=>document.getElementById(id), num=v=>Number(v)||0;
+const fmt=v=>num(v).toLocaleString("pt-BR");
+function esc(v){const d=document.createElement("div");d.textContent=String(v??"");return d.innerHTML}
+async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
 async function conectar(){
- const perfil=document.getElementById("perfil").value.trim().replace("@","");
- if(!perfil){alert("Digite o perfil do TikTok");return;}
-
- perfilAtual=perfil;
- document.getElementById("status").textContent="Solicitando conexão...";
- carregarPlayer(perfil);
-
- try{
-  const r=await fetch(API+"/api/connect",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({username:perfil})
-  });
-  const d=await r.json();
-  document.getElementById("status").textContent=d.message||d.error||"Resposta recebida";
-  atualizar();
- }catch(e){
-  document.getElementById("status").textContent="Erro ao conectar. Verifique o servidor.";
- }
+ const perfil=$("perfil").value.trim().replace("@","");if(!perfil){alert("Digite o perfil");return}
+ perfilAtual=perfil;$("status").textContent="Solicitando conexão...";carregarPlayer(perfil);
+ try{const d=await api("/api/connect",{method:"POST",body:JSON.stringify({username:perfil})});$("status").textContent=d.message||d.error||"Resposta recebida";if(d.error)alert(d.error);carregarPerfis()}catch(e){$("status").textContent="Erro ao conectar. Verifique o servidor."}
 }
-
-async function desconectar(){
- try{
-  const r=await fetch(API+"/api/disconnect",{method:"POST"});
-  const d=await r.json();
-  document.getElementById("status").textContent=d.message||"Desconectado";
-  document.getElementById("conexao").textContent="🟡 Desconectado";
-  document.getElementById("selo").textContent="DESCONECTADO";
-  document.getElementById("liveStatus").textContent="OFFLINE";
- }catch(e){
-  document.getElementById("status").textContent="Erro ao desconectar";
- }
-}
-
-function carregarPlayer(perfil){
- const area=document.getElementById("playerArea");
- const url="https://www.tiktok.com/@"+encodeURIComponent(perfil)+"/live";
-
- area.innerHTML=
- '<iframe class="live-frame" src="'+url+
- '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
-
- document.getElementById("liveStatus").textContent="TENTANDO ABRIR";
-}
-
-function abrirTikTok(){
- const perfil=perfilAtual||document.getElementById("perfil").value.trim().replace("@","");
- if(!perfil){alert("Digite um perfil primeiro.");return;}
- window.open("https://www.tiktok.com/@"+encodeURIComponent(perfil)+"/live","_blank");
-}
-
+async function desconectar(){try{const d=await api("/api/disconnect",{method:"POST"});$("status").textContent=d.message||"Desconectado";$("conexao").textContent="🟡 Desconectado";$("selo").textContent="DESCONECTADO";$("liveStatus").textContent="OFFLINE"}catch(e){$("status").textContent="Erro ao desconectar"}}
+function carregarPlayer(p){$("playerArea").innerHTML='<iframe class="live-frame" src="https://www.tiktok.com/@'+encodeURIComponent(p)+'/live" allow="autoplay; fullscreen" allowfullscreen></iframe>';$("liveStatus").textContent="TENTANDO ABRIR"}
+function abrirTikTok(){const p=perfilAtual||$("perfil").value.trim().replace("@","");if(p)window.open("https://www.tiktok.com/@"+encodeURIComponent(p)+"/live","_blank")}
+async function salvarPerfil(){const p=$("perfil").value.trim().replace("@","");if(!p)return alert("Informe um perfil");try{await api("/api/profiles",{method:"POST",body:JSON.stringify({username:p})});carregarPerfis()}catch(e){alert("Não foi possível salvar o perfil")}}
+async function carregarPerfis(){try{const list=await api("/api/profiles");$("perfis").innerHTML='<option value="">Selecione um perfil</option>'+list.map(x=>'<option value="'+esc(x.username)+'">'+esc(x.username)+'</option>').join("");$("listaPerfis").innerHTML=list.map(x=>'<div class="profile-item"><span>@'+esc(x.username)+'</span><button class="red" onclick="removerPerfil(\''+encodeURIComponent(x.username)+'\')">Remover</button></div>').join("")||'<p class="muted">Nenhum perfil salvo.</p>'}catch(e){}}
+function selecionarPerfil(){const p=$("perfis").value;if(p)$("perfil").value=p}
+async function removerPerfil(p){try{await api("/api/profiles/"+decodeURIComponent(p),{method:"DELETE"});carregarPerfis()}catch(e){}}
 async function atualizar(){
  try{
-  const r=await fetch(API+"/api/status");
-  const s=await r.json();
-
-  document.getElementById("conexao").textContent=
-   s.connected?"🟢 LIVE CONECTADA":"🟡 "+(s.message||"Aguardando conexão");
-
-  document.getElementById("status").textContent=
-   s.profile?"Perfil conectado: @"+s.profile:(s.message||"");
-
-  document.getElementById("selo").textContent=
-   s.connected?"LIVE CONECTADA":"AGUARDANDO";
-
-  if(s.connected){
-   document.getElementById("liveStatus").textContent="CONECTADA";
-   if(s.profile && s.profile!==perfilAtual){
-    perfilAtual=s.profile;
-    document.getElementById("perfil").value=s.profile;
-    carregarPlayer(s.profile);
-   }
-  }
-
-  pontuacaoAtual=numero(s.score);
-  document.getElementById("pontuacao").textContent=formatar(pontuacaoAtual);
-
-  let minhaPontuacao=Number.isFinite(Number(s.battle_my_score))?
-   Number(s.battle_my_score):pontuacaoAtual;
-
-  let adversarioAutomatico=Number(s.battle_opponent_score);
-  let adversarioManual=numero(document.getElementById("inimigo").value);
-
-  let adversarioTemDado=s.battle_opponent_score!==null &&
-   s.battle_opponent_score!==undefined;
-
-  let placarAdversario=adversarioTemDado?
-   adversarioAutomatico:adversarioManual;
-
-  document.getElementById("s1").textContent=formatar(minhaPontuacao);
-  document.getElementById("s2").textContent=formatar(placarAdversario);
-
-  document.getElementById("adversario").textContent=
-   s.battle_opponent?"Adversário: "+s.battle_opponent:
-   (s.battle_active?"Batalha ativa":"Adversário: aguardando dados");
-
-  let total=minhaPontuacao+placarAdversario;
-  let porcentagem=total>0?(minhaPontuacao/total)*100:0;
-  document.getElementById("barra").style.width=porcentagem+"%";
-
-  document.getElementById("diferenca").textContent=
-   minhaPontuacao>=placarAdversario?
-   "Você está na frente por "+formatar(minhaPontuacao-placarAdversario)+" pontos":
-   "Faltam "+formatar(placarAdversario-minhaPontuacao)+" pontos para virar";
-
-  document.getElementById("atualizacao").textContent=
-   "Atualizado às "+new Date().toLocaleTimeString("pt-BR");
-
- }catch(e){
-  document.getElementById("conexao").textContent="🔴 Servidor indisponível";
- }
-
- try{
-  const r=await fetch(API+"/api/events");
-  const lista=await r.json();
-  if(!Array.isArray(lista))return;
-  mostrarEventos(lista);
- }catch(e){}
+  const s=await api("/api/status");
+  $("conexao").textContent=s.connected?"🟢 LIVE CONECTADA":"🟡 "+(s.message||"Aguardando conexão");
+  $("status").textContent=s.profile?"Perfil conectado: @"+s.profile:(s.message||"");
+  $("selo").textContent=s.connected?"LIVE CONECTADA":"AGUARDANDO";
+  if(s.connected){$("liveStatus").textContent="CONECTADA";if(s.profile&&s.profile!==perfilAtual){perfilAtual=s.profile;$("perfil").value=s.profile;carregarPlayer(s.profile)}}
+  pontuacaoAtual=num(s.score);$("pontuacao").textContent=fmt(pontuacaoAtual);
+  const mine=s.battle_my_score!=null?num(s.battle_my_score):0;
+  const opp=s.battle_opponent_score!=null?num(s.battle_opponent_score):num($("inimigo").value);
+  $("s1").textContent=fmt(mine);$("s2").textContent=fmt(opp);
+  $("adversario").textContent=s.battle_opponent?"Adversário: "+s.battle_opponent:(s.battle_active?"Batalha ativa":"Adversário: aguardando dados");
+  const total=mine+opp;$("barra").style.width=(total?mine/total*100:0)+"%";
+  $("diferenca").textContent=mine>=opp?"Você está na frente por "+fmt(mine-opp)+" pontos":"Faltam "+fmt(opp-mine)+" pontos para virar";
+  $("estadoPK").textContent=s.battle_active?"ATIVO":"—";
+  $("atualizacao").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR");
+  const list=await api("/api/events");if(Array.isArray(list))mostrarEventos(list);
+ }catch(e){$("conexao").textContent="🔴 Servidor indisponível"}
 }
-
-function mostrarEventos(lista){
- const presentes=lista.filter(e=>e.type==="gift");
- const comentarios=lista.filter(e=>e.type==="comment");
-
- document.getElementById("totalPresentes").textContent=presentes.length;
- document.getElementById("totalComentarios").textContent=comentarios.length;
- document.getElementById("totalEventos").textContent=lista.length;
-
- document.getElementById("presentes").innerHTML=presentes.length?
- presentes.slice().reverse().map(e=>
- '<div class="event gift">🎁 <b>'+escapar(e.gift)+'</b><br>'+
- 'De: '+escapar(e.user)+'<br>'+
- 'Quantidade: '+formatar(e.count||1)+'<br>'+
- 'Pontos estimados: '+formatar(e.points)+'</div>'
- ).join(""):"Nenhum presente recebido ainda.";
-
- document.getElementById("comentarios").innerHTML=comentarios.length?
- comentarios.slice().reverse().map(e=>
- '<div class="event comment">💬 <b>'+escapar(e.user)+'</b><br>'+
- escapar(e.comment)+'</div>'
- ).join(""):"Nenhum comentário recebido ainda.";
-
- atualizarRanking(presentes);
- atualizarHistorico(lista);
+function mostrarEventos(list){
+ eventosCache=list;const gifts=list.filter(e=>e.type==="gift"),comments=list.filter(e=>e.type==="comment"),alerts=list.filter(e=>e.type==="alert");
+ $("totalPresentes").textContent=fmt(gifts.reduce((a,e)=>a+num(e.count),0));
+ $("totalComentarios").textContent=fmt(comments.length);$("totalEventos").textContent=fmt(list.length);
+ $("totalApoiadores").textContent=fmt(new Set(gifts.map(e=>e.user)).size);
+ $("totalMoedas").textContent=fmt(gifts.reduce((a,e)=>a+num(e.coins)*num(e.count),0));
+ $("presentes").innerHTML=gifts.length?gifts.slice(-40).reverse().map(e=>'<div class="event gift">🎁 <b>'+esc(e.gift)+'</b><br>De: '+esc(e.user)+'<br>Quantidade: '+fmt(e.count)+' • Pontos: '+fmt(e.points)+'</div>').join(""):"Nenhum presente recebido ainda.";
+ $("comentarios").innerHTML=comments.length?comments.slice(-35).reverse().map(e=>'<div class="event comment">💬 <b>'+esc(e.user)+'</b><br>'+esc(e.comment)+'</div>').join(""):"Nenhum comentário recebido ainda.";
+ const ranking={};gifts.forEach(e=>{const n=e.user||"Usuário";ranking[n]=(ranking[n]||0)+num(e.points)});
+ const top=Object.entries(ranking).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $("ranking").innerHTML=top.length?top.map((u,i)=>'<div class="top-user"><span>'+(i+1)+'. 🏅 '+esc(u[0])+'</span><b>'+fmt(u[1])+' pts</b></div>').join(""):"Ainda não há dados.";
+ $("alertas").innerHTML=alerts.length?alerts.slice(-20).reverse().map(e=>'<div class="event alert">🔔 '+esc(e.message)+'</div>').join(""):'<p class="muted">Nenhum alerta novo.</p>';
+ $("historicoEventos").innerHTML=list.length?list.slice(-40).reverse().map(e=>'<div class="event">'+esc(e.type)+" • "+esc(e.message||e.user||e.profile||e.opponent||"Evento registrado")+'</div>').join(""):"Nenhum evento ainda.";
 }
-
-function atualizarRanking(presentes){
- rankingUsuarios={};
-
- presentes.forEach(e=>{
-  let nome=String(e.user||"Usuário");
-  rankingUsuarios[nome]=(rankingUsuarios[nome]||0)+numero(e.points);
- });
-
- let ranking=Object.entries(rankingUsuarios)
-  .sort((a,b)=>b[1]-a[1]).slice(0,10);
-
- document.getElementById("ranking").innerHTML=ranking.length?
- ranking.map((u,i)=>
- '<div class="top-user"><span>'+(i+1)+'. 🏅 '+escapar(u[0])+
- '</span><b>'+formatar(u[1])+' pts</b></div>'
- ).join(""):"Ainda não há dados para o ranking.";
-}
-
-function atualizarHistorico(lista){
- let novos=lista.slice(-30).reverse();
-
- document.getElementById("historico").innerHTML=novos.length?
- novos.map(e=>{
-  if(e.type==="gift"){
-   return '<div class="event gift">🎁 '+escapar(e.user)+
-    ' enviou '+escapar(e.gift)+'</div>';
-  }
-  if(e.type==="comment"){
-   return '<div class="event comment">💬 '+escapar(e.user)+
-    ': '+escapar(e.comment)+'</div>';
-  }
-  return '<div class="event">📊 '+escapar(e.type)+'</div>';
- }).join(""):"Nenhum evento ainda.";
-}
-
-function limparEventos(){
- document.getElementById("historico").textContent="Histórico da tela limpo. Os dados do servidor continuam preservados.";
-}
-
-function placar(){
- let a=pontuacaoAtual;
- let b=numero(document.getElementById("inimigo").value);
- document.getElementById("s1").textContent=formatar(a);
- document.getElementById("s2").textContent=formatar(b);
- document.getElementById("diferenca").textContent=
- a>=b?"Você está na frente por "+formatar(a-b)+" pontos":
- "Faltam "+formatar(b-a)+" pontos para virar";
-}
-document.getElementById("inimigo").addEventListener("input",placar);
-
-function mostrarTempo(){
- let m=Math.floor(segundos/60),s=segundos%60;
- document.getElementById("tempo").textContent=
- String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
-}
-
-function iniciar(){
- if(intervalo)return;
- intervalo=setInterval(()=>{
-  if(segundos>0)segundos--;
-  mostrarTempo();
-  if(segundos===15){
-   document.getElementById("alerta").textContent="⚠️ FALTAM 15 SEGUNDOS!";
-   if(navigator.vibrate)navigator.vibrate([200,100,200]);
-  }
-  if(segundos===5){
-   document.getElementById("alerta").textContent="🚨 FALTAM 5 SEGUNDOS!";
-   if(navigator.vibrate)navigator.vibrate([300,100,300]);
-  }
-  if(segundos===0){
-   pausar();
-   document.getElementById("alerta").textContent="🏁 TEMPO ENCERRADO!";
-   if(navigator.vibrate)navigator.vibrate([500,200,500]);
-  }
- },1000);
-}
-
-function pausar(){
- clearInterval(intervalo);
- intervalo=null;
-}
-
-function resetar(){
- pausar();
- segundos=300;
- mostrarTempo();
- document.getElementById("alerta").textContent="Aguardando início...";
-}
-
-function calcular(){
- let limite=Number(document.getElementById("limite").value);
- let custo=Number(document.getElementById("custo").value);
- let pontos=Number(document.getElementById("pontos").value);
-
- if(!Number.isFinite(limite)||limite<0||!custo||!pontos||custo<=0||pontos<=0){
-  document.getElementById("resultado").textContent="Preencha os valores corretamente.";
-  return;
- }
-
- let qtd=Math.floor(limite/custo);
- let gasto=qtd*custo;
-
- document.getElementById("resultado").innerHTML=
- "🎁 Presentes: <b>"+formatar(qtd)+"</b><br>"+
- "🪙 Moedas utilizadas: <b>"+formatar(gasto)+"</b><br>"+
- "🪙 Moedas restantes: <b>"+formatar(limite-gasto)+"</b><br>"+
- "⭐ Pontos estimados: <b>"+formatar(qtd*pontos)+"</b>";
-}
-
-mostrarTempo();
-atualizar();
-setInterval(atualizar,4000);
-</script>
-
-</body>
-</html>
+function limparEventos(){$("historicoEventos").textContent="Apenas a visualização foi limpa. O servidor mantém os dados."}
+function mostrarTempo(){const m=Math.floor(segundos/60),s=segundos%60;$("tempo").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
+function iniciar(){if(intervalo)return;intervalo=setInterval(()=>{if(segundos>0)segundos--;mostrarTempo();if(segundos===15){$("alertaTempo").textContent="⚠️ FALTAM 15 SEGUNDOS!";if(navigator.vibrate)navigator.vibrate([200,100,200])}if(segundos===5){$("alertaTempo").textContent="🚨 FALTAM 5 SEGUNDOS!";if(navigator.vibrate)navigator.vibrate([300,100,300])}if(segundos===0){pausar();$("alertaTempo").textContent="🏁 TEMPO ENCERRADO!";if(navigator.vibrate)navigator.vibrate([500,200,500])}},1000)}
+function pausar(){clearInterval(intervalo);intervalo=null}
+function resetar(){pausar();segundos=300;mostrarTempo();$("alertaTempo").textContent="Aguardando início..."}
+function calcular(){const limite=Number($("limite").value),custo=Number($("custo").value),pontos=Number($("pontos").value);if(!Number.isFinite(limite)||limite<0||!custo||!pontos||custo<=0||pontos<=0){$("resultado").textContent="Preencha os valores corretamente.";return}const qtd=Math.floor(limite/custo),gasto=qtd*custo;$("resultado").innerHTML="🎁 Presentes: <b>"+fmt(qtd)+"</b><br>🪙 Moedas utilizadas: <b>"+fmt(gasto)+"</b><br>🪙 Restantes: <b>"+fmt(limite-gasto)+"</b><br>⭐ Pontos estimados: <b>"+fmt(qtd*pontos)+"</b>"}
+async function carregarHistorico(){try{const h=await api("/api/history");$("historicoBatalhas").innerHTML=h.length?h.map(b=>'<div class="event"><b>'+esc(b.result)+'</b> • @'+esc(b.profile)+'<br>Adversário: '+esc(b.opponent)+'<br>Placar: '+fmt(b.my_score)+' × '+fmt(b.opponent_score)+'<br><span class="small">'+esc((b.started_at||"").replace("T"," ").slice(0,19))+'</span></div>').join(""):'<p class="muted">Nenhuma batalha finalizada foi salva ainda.</p>'}catch(e){$("historicoBatalhas").textContent="Não foi possível carregar o histórico."}}
+$("inimigo").addEventListener("input",()=>{if(!$("s2").textContent||$("s2").textContent==="0")$("s2").textContent=fmt($("inimigo").value)});
+mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atualizar,4000);setInterval(carregarHistorico,30000);
+</script></body></html>
