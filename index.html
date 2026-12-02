@@ -80,6 +80,43 @@ input,select{background:#080f20;border-color:#35466d}input:focus,select:focus{bo
 @media(prefers-reduced-motion:reduce){#baProDashboard .ba-dash-score strong,#baProDashboard .ba-dash-track div:after{animation:none!important}}
 </style>
 
+
+<style id="ba-pro-modular-shell">
+body{max-width:1440px;padding:18px clamp(10px,2vw,28px)}
+.ba-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
+.ba-sidebar{position:sticky;top:14px;align-self:start;background:linear-gradient(160deg,#111a33,#0a1022);border:1px solid #2b3b65;border-radius:18px;padding:12px;box-shadow:0 14px 36px #0006}
+.ba-brand-mini{padding:10px 10px 15px;border-bottom:1px solid #26365d;margin-bottom:10px}
+.ba-brand-mini b{display:block;font-size:13px;letter-spacing:1px;color:#e9e7ff}
+.ba-brand-mini span{font-size:10px;color:#67e8f9;letter-spacing:1.4px}
+.ba-nav{display:grid;gap:5px}
+.ba-nav button{margin:0;text-align:left;background:transparent;box-shadow:none;border:1px solid transparent;color:#9eaccb;padding:11px 10px;border-radius:11px}
+.ba-nav button.active{background:linear-gradient(100deg,#31236a,#182c50);border-color:#6650b5;color:#fff;box-shadow:0 0 18px #7c3aed22}
+.ba-workspace{min-width:0}
+.ba-page{display:none;animation:baPageIn .22s ease}
+.ba-page.active{display:block}
+.ba-page-head{padding:8px 4px 12px}
+.ba-page-head small{color:#67e8f9;letter-spacing:2px;font-size:10px;font-weight:800}
+.ba-page-head h2{font-size:24px;margin:5px 0;color:#f3f0ff}
+.ba-page-head p{margin:0;color:#94a3b8;font-size:12px}
+.ba-mobile-nav{display:none}
+.ba-intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ba-intel-tile{background:#0a1226;border:1px solid #2b3c65;border-radius:13px;padding:13px;min-width:0}
+.ba-intel-tile small{color:#94a3b8;font-size:11px}
+.ba-intel-tile strong{display:block;font-size:22px;margin-top:5px;color:#67e8f9;overflow-wrap:anywhere}
+.ba-replay-list{max-height:290px;overflow:auto;display:grid;gap:6px;margin-top:10px}
+.ba-replay-item{padding:9px 11px;background:#0b1429;border:1px solid #26385e;border-radius:9px;font-size:12px}
+.ba-heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:12px}
+.ba-heat-cell{height:34px;border-radius:6px;background:#17233d;border:1px solid #2b3c65;display:grid;place-items:center;font-size:10px;color:#cbd5e1}
+.ba-heat-cell[data-level="1"]{background:#164e63}.ba-heat-cell[data-level="2"]{background:#155e75}.ba-heat-cell[data-level="3"]{background:#6d28d9}.ba-heat-cell[data-level="4"]{background:#be185d}
+.ba-tag{display:inline-block;border:1px solid #3b4b72;border-radius:20px;padding:4px 8px;color:#a5b4fc;font-size:10px;margin:3px}
+.ba-page .card{margin:10px 0}
+@keyframes baPageIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ .ba-shell{display:block}.ba-sidebar{display:none}.ba-mobile-nav{display:flex;gap:6px;overflow-x:auto;padding:7px;margin:0 0 12px;background:#0b1225;border:1px solid #29395f;border-radius:13px;position:sticky;top:5px;z-index:30}
+ .ba-mobile-nav button{flex:0 0 auto;margin:0;padding:10px 12px;font-size:11px}.ba-page-head h2{font-size:21px}
+}
+@media(max-width:430px){.ba-intel-grid{grid-template-columns:1fr}.ba-heat{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header><h1>⚔️ BATTLE ANALYZER PRO</h1><p>Central profissional de análise TikTok LIVE</p><span class="pill" id="selo">AGUARDANDO CONEXÃO</span></header>
@@ -475,5 +512,133 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
  refresh();setInterval(refresh,15000);
 })();
 </script>
+
+<script id="ba-pro-modular-navigation">
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const modules=[
+ {id:"overview",label:"Visão geral",icon:"◈",desc:"Central de comando, conexão e visão instantânea da LIVE."},
+ {id:"battle",label:"Arena de batalha",icon:"⚔",desc:"Placar, cronômetro e histórico das batalhas."},
+ {id:"intelligence",label:"Inteligência X",icon:"✦",desc:"Replay, mapa de calor, padrões e DNA da batalha."},
+ {id:"supporters",label:"Radar de apoiadores",icon:"♛",desc:"Ranking, apoiadores VIP e recorrência observada."},
+ {id:"live",label:"Central da LIVE",icon:"◉",desc:"Presentes, comentários, alertas e fluxo de eventos."},
+ {id:"reports",label:"Carreira e relatórios",icon:"▤",desc:"Estatísticas de carreira e exportação de dados."}
+];
+const header=document.querySelector("body>header");
+const dash=$("baProDashboard");
+if(!header||!dash||document.querySelector(".ba-shell"))return;
+const shell=document.createElement("div");shell.className="ba-shell";
+const sidebar=document.createElement("aside");sidebar.className="ba-sidebar";
+sidebar.innerHTML='<div class="ba-brand-mini"><b>⚔ BATTLE ANALYZER</b><span>PRO • COMMAND CENTER</span></div><nav class="ba-nav" aria-label="Navegação principal"></nav>';
+const workspace=document.createElement("main");workspace.className="ba-workspace";
+const mobile=document.createElement("nav");mobile.className="ba-mobile-nav";mobile.setAttribute("aria-label","Navegação mobile");
+const pages={};
+modules.forEach((m,i)=>{
+ const page=document.createElement("section");page.className="ba-page"+(i===0?" active":"");page.id="baPage_"+m.id;
+ const head=document.createElement("div");head.className="ba-page-head";head.innerHTML='<small> BATTLE ANALYZER PRO / MODULE 0'+(i+1)+'</small><h2>'+m.icon+' '+m.label+'</h2><p>'+m.desc+'</p>';
+ page.appendChild(head);workspace.appendChild(page);pages[m.id]=page;
+ const b=document.createElement("button");b.type="button";b.textContent=m.icon+"  "+m.label;b.dataset.page=m.id;b.className=i===0?"active":"";
+ sidebar.querySelector("nav").appendChild(b);
+ const mb=document.createElement("button");mb.type="button";mb.textContent=m.icon+" "+m.label;mb.dataset.page=m.id;mb.className=i===0?"active":"";
+ mobile.appendChild(mb);
+});
+const first=pages.overview;first.appendChild(dash);
+const shellParent=document.createElement("div");shellParent.appendChild(shell);shell.appendChild(sidebar);shell.appendChild(workspace);
+header.after(mobile);mobile.after(shell);
+const cardModule=card=>{
+ const t=(card.querySelector("h3")?.textContent||"").toLowerCase();
+ if(/carreira|relatório|exportar|evolução|previsão|meta de moedas|calculadora/.test(t))return "reports";
+ if(/ranking|apoiadores|vip|recorrentes/.test(t))return "supporters";
+ if(/presentes recebidos|comentários ao vivo|alertas inteligentes|histórico de eventos|padrões de presentes/.test(t))return "live";
+ if(/placar oficial|cronômetro|histórico de batalhas/.test(t))return "battle";
+ if(/inteligência|replay|mapa de calor|dna da batalha|treinador/.test(t))return "intelligence";
+ return "overview";
+};
+[...document.querySelectorAll("body>.card,body>section.card")].forEach(card=>{
+ if(card===dash)return;
+ const key=cardModule(card);pages[key].appendChild(card);
+});
+const setPage=id=>{
+ if(!pages[id])return;
+ modules.forEach(m=>{
+  pages[m.id].classList.toggle("active",m.id===id);
+  document.querySelectorAll('[data-page="'+m.id+'"]').forEach(b=>b.classList.toggle("active",m.id===id));
+ });
+ try{history.replaceState(null,"","#"+id)}catch(e){}
+ window.scrollTo({top:0,behavior:"smooth"});
+};
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+const initial=location.hash.replace("#","");
+if(pages[initial])setPage(initial);
+window.baNavigate=setPage;
+})();
+</script>
+<script id="ba-pro-intelligence-x">
+(()=>{"use strict";
+const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const card=(id,title,body)=>{if($(id))return;const e=document.createElement("section");e.className="card";e.id=id;e.innerHTML="<h3>"+title+"</h3>"+body;return e};
+const replay=card("baReplay","⏪ Replay interativo da sessão",'<p class="muted">Reviva os eventos recebidos nesta sessão, em ordem cronológica. O replay usa os eventos disponíveis no servidor.</p><input id="baReplayRange" type="range" min="0" max="0" value="0"><div class="ba-intel-grid"><div class="ba-intel-tile"><small>Evento selecionado</small><strong id="baReplayCount">0 / 0</strong></div><div class="ba-intel-tile"><small>Momento</small><strong id="baReplayTime">—</strong></div></div><div id="baReplayCurrent" class="event">Aguardando eventos.</div><div class="ba-extra-actions"><button class="secondary" id="baReplayPrev">◀ Anterior</button><button id="baReplayPlay">▶ Reproduzir</button><button class="secondary" id="baReplayNext">Próximo ▶</button></div><div id="baReplayList" class="ba-replay-list"></div>');
+const heat=card("baHeatmap","🌡️ Mapa de calor da LIVE",'<p class="muted">Intensidade de eventos por intervalo de tempo, calculada com os dados desta sessão.</p><div class="ba-intel-grid"><div class="ba-intel-tile"><small>Minuto mais movimentado</small><strong id="baHeatPeak">—</strong></div><div class="ba-intel-tile"><small>Eventos analisados</small><strong id="baHeatTotal">0</strong></div></div><div id="baHeatGrid" class="ba-heat"></div><p class="small" id="baHeatNote">Aguardando dados com horário.</p>');
+const patterns=card("baGiftPatterns","🧬 Detector de padrões de presentes",'<p class="muted">Identifica combos, concentração de presentes e sequência de envios por apoiador.</p><div id="baPatternSummary" class="ba-intel-grid"></div><div id="baPatternList"></div>');
+const coach=card("baCoach","🧠 Treinador inteligente",'<p class="muted">Recomendações automáticas baseadas nos sinais observados. Não é uma IA externa nem prevê o comportamento futuro.</p><div id="baCoachList"><div class="event">Aguardando dados para gerar recomendações.</div></div>');
+const dna=card("baDNA","🧿 DNA da batalha",'<p class="muted">Uma assinatura estatística da sessão: ritmo, intensidade e distribuição dos eventos.</p><div id="baDNAGrid" class="ba-intel-grid"></div><div id="baDNATags"></div>');
+const target=document.querySelector("#baPage_intelligence");
+if(target)[replay,heat,patterns,coach,dna].filter(Boolean).forEach(x=>target.appendChild(x));
+let replayItems=[],replayTimer=null;
+const getItems=()=>Array.isArray(window.eventosCache)?window.eventosCache:[];
+const timeOf=e=>{const d=new Date(e.timestamp||0);return Number.isNaN(d.getTime())?null:d};
+const renderReplay=idx=>{
+ if(!replayItems.length){$("baReplayCurrent").textContent="Nenhum evento recebido nesta sessão.";return}
+ idx=Math.max(0,Math.min(replayItems.length-1,idx));$("baReplayRange").value=idx;
+ const e=replayItems[idx],d=timeOf(e);$("baReplayCount").textContent=(idx+1)+" / "+replayItems.length;
+ $("baReplayTime").textContent=d?d.toLocaleTimeString("pt-BR"):"Horário indisponível";
+ const detail=e.type==="gift"?"Presente "+(e.gift||"")+" • "+(e.user||"") +" • "+(e.count||1)+" un. • "+(e.points||0)+" pts":e.type==="comment"?"Comentário de "+(e.user||"")+": "+(e.comment||""):e.message||e.type||"Evento";
+ $("baReplayCurrent").textContent=detail;
+ $("baReplayList").innerHTML=replayItems.slice(Math.max(0,idx-4),idx+1).reverse().map(x=>'<div class="ba-replay-item">'+safe((timeOf(x)||new Date()).toLocaleTimeString("pt-BR"))+' • '+safe(x.type)+' • '+safe(x.user||x.message||x.gift||"Evento")+'</div>').join("");
+};
+$("baReplayRange").addEventListener("input",e=>renderReplay(Number(e.target.value)));
+$("baReplayPrev").addEventListener("click",()=>renderReplay(Number($("baReplayRange").value)-1));
+$("baReplayNext").addEventListener("click",()=>renderReplay(Number($("baReplayRange").value)+1));
+$("baReplayPlay").addEventListener("click",()=>{
+ if(replayTimer){clearInterval(replayTimer);replayTimer=null;$("baReplayPlay").textContent="▶ Reproduzir";return}
+ if(!replayItems.length)return;
+ if(Number($("baReplayRange").value)>=replayItems.length-1)renderReplay(0);
+ $("baReplayPlay").textContent="Ⅱ Pausar";
+ replayTimer=setInterval(()=>{let n=Number($("baReplayRange").value)+1;if(n>=replayItems.length){clearInterval(replayTimer);replayTimer=null;$("baReplayPlay").textContent="▶ Reproduzir";return}renderReplay(n)},900);
+});
+function refresh(){
+ const list=getItems(),gifts=list.filter(e=>e.type==="gift"),comments=list.filter(e=>e.type==="comment");
+ replayItems=list.slice().sort((a,b)=>(timeOf(a)?.getTime()||0)-(timeOf(b)?.getTime()||0));
+ const range=$("baReplayRange");range.max=Math.max(0,replayItems.length-1);if(Number(range.value)>=replayItems.length)range.value=Math.max(0,replayItems.length-1);renderReplay(Number(range.value));
+ const dated=replayItems.map(e=>({e,d:timeOf(e)})).filter(x=>x.d);
+ const buckets=Array.from({length:20},()=>0);
+ if(dated.length){const start=dated[0].d.getTime(),end=Math.max(start+60000,dated[dated.length-1].d.getTime());dated.forEach(x=>{const i=Math.min(19,Math.floor((x.d.getTime()-start)/(end-start)*20));buckets[i]++})}
+ const max=Math.max(1,...buckets),peak=buckets.indexOf(Math.max(...buckets));
+ $("baHeatPeak").textContent=dated.length?"Faixa "+(peak+1):"—";$("baHeatTotal").textContent=String(dated.length);
+ $("baHeatGrid").innerHTML=buckets.map((v,i)=>'<div class="ba-heat-cell" data-level="'+(v?Math.min(4,Math.ceil(v/max*4)):0)+'" title="Faixa '+(i+1)+': '+v+' eventos">'+v+'</div>').join("");
+ $("baHeatNote").textContent=dated.length?"20 faixas relativas ao período da sessão. Cada célula mostra a quantidade de eventos.":"Ainda não há eventos com horário para montar o mapa.";
+ const byUser=new Map();gifts.forEach(e=>{const k=e.user||"Usuário",v=byUser.get(k)||{gifts:0,points:0,coins:0};v.gifts+=Number(e.count)||1;v.points+=Number(e.points)||0;v.coins+=(Number(e.coins)||0)*(Number(e.count)||1);byUser.set(k,v)});
+ const ranked=[...byUser.entries()].sort((a,b)=>b[1].points-a[1].points),repeat=ranked.filter(x=>x[1].gifts>1);
+ $("baPatternSummary").innerHTML='<div class="ba-intel-tile"><small>Presentes registrados</small><strong>'+gifts.length+'</strong></div><div class="ba-intel-tile"><small>Combos / envios múltiplos</small><strong>'+gifts.filter(e=>(Number(e.count)||1)>1).length+'</strong></div><div class="ba-intel-tile"><small>Comentários</small><strong>'+comments.length+'</strong></div><div class="ba-intel-tile"><small>Envios repetidos por usuário</small><strong>'+repeat.length+'</strong></div>';
+ $("baPatternList").innerHTML=repeat.length?repeat.slice(0,8).map(([n,v])=>'<div class="top-user"><span>'+safe(n)+'<br><small>'+v.gifts+' presentes contabilizados</small></span><b>'+v.points.toLocaleString("pt-BR")+' pts</b></div>').join(""):'<p class="muted">Ainda não há sequência repetida suficiente nesta sessão.</p>';
+ const tips=[];
+ if(!list.length)tips.push("Conecte uma LIVE para começar a coletar sinais.");
+ else{
+  if(comments.length<5)tips.push("Estimule perguntas simples no chat para aumentar a participação observável.");
+  if(repeat.length)tips.push("Há apoiadores enviando presentes mais de uma vez. Agradeça nominalmente, sem pressionar.");
+  if(gifts.length&&comments.length>gifts.length*3)tips.push("O chat está mais ativo que o envio de presentes: aproveite para interagir e reconhecer a comunidade.");
+  if(gifts.length>0&&ranked.length>0)tips.push("Reconheça a variedade de apoiadores, não apenas o maior contribuidor.");
+  if(!tips.length)tips.push("Continue acompanhando a atividade. Ainda há poucos sinais para recomendações mais específicas.");
+ }
+ $("baCoachList").innerHTML=tips.map(t=>'<div class="event">'+safe(t)+'</div>').join("");
+ const total=list.length,minutes=dated.length?Math.max(1,(dated[dated.length-1].d-dated[0].d)/60000):0,rate=minutes?total/minutes:0,topShare=ranked.length&&gifts.length?ranked[0][1].gifts/gifts.reduce((s,e)=>s+(Number(e.count)||1),0)*100:0;
+ $("baDNAGrid").innerHTML=[["Eventos",total],["Ritmo",rate.toFixed(1).replace(".",",")+" / min"],["Apoiadores",ranked.length],["Concentração do top",topShare.toFixed(0)+"%"]].map(([k,v])=>'<div class="ba-intel-tile"><small>'+k+'</small><strong>'+v+'</strong></div>').join("");
+ const tags=[];if(rate>10)tags.push("Alta atividade");else if(rate>2)tags.push("Atividade moderada");else tags.push("Atividade baixa / inicial");if(topShare>60)tags.push("Apoio concentrado");else tags.push("Apoio distribuído");if(comments.length>gifts.length)tags.push("Chat dominante");else tags.push("Presentes em destaque");
+ $("baDNATags").innerHTML=tags.map(t=>'<span class="ba-tag">'+safe(t)+'</span>').join("");
+}
+refresh();setInterval(refresh,4000);
+})();
+</script>
+
 </body>
 </html>
