@@ -325,7 +325,8 @@ def acao_batalha_finalizada(event):
 def processar_evento_batalha(event):
     global battle_hosts, battle_scores, battle_started_at, last_battle_signature, last_lead, battle_supporters
     anchors = obter(event, "anchors_info")
-    if anchors is not None:
+    encerrando = acao_batalha_finalizada(event)
+    if anchors is not None and (colecao_para_lista(anchors) or not battle_started_at or not encerrando):
         novos = {}
         for chave, wrapper in colecao_para_lista(anchors):
             info = desembrulhar(wrapper)
