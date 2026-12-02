@@ -1,110 +1,267 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101322">
 <title>Battle Analyzer Pro</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101322;color:white;font-family:Arial;padding:16px}
-h1{color:#a78bfa;text-align:center}
-.card{background:#1c2235;padding:16px;border-radius:15px;margin:14px 0}
-label{display:block;margin:12px 0 6px;color:#c4b5fd}
-input{width:100%;padding:13px;border:1px solid #555;background:#101322;color:white;border-radius:9px;font-size:17px}
-button{border:0;border-radius:10px;padding:13px;background:#7c3aed;color:white;font-weight:bold;font-size:15px;margin:5px 2px}
+body{
+ margin:0;background:#0b1020;color:#fff;
+ font-family:Arial,sans-serif;padding:14px;
+}
+header{text-align:center;padding:12px 0 18px}
+header h1{
+ margin:0;color:#a78bfa;font-size:26px;
+ letter-spacing:1px;
+}
+header p{color:#94a3b8;font-size:13px}
+.card{
+ background:linear-gradient(145deg,#1b2440,#151b30);
+ border:1px solid #303b5c;
+ padding:16px;border-radius:17px;margin:13px 0;
+ box-shadow:0 8px 22px #0003;
+}
+h3{margin:0 0 13px;color:#c4b5fd;font-size:17px}
+label{
+ display:block;margin:12px 0 6px;
+ color:#c4b5fd;font-size:13px;
+}
+input{
+ width:100%;padding:13px;border:1px solid #46516e;
+ background:#0c1325;color:white;border-radius:10px;
+ font-size:16px;outline:none;
+}
+button{
+ border:0;border-radius:10px;padding:12px 14px;
+ background:#7c3aed;color:white;font-weight:bold;
+ font-size:14px;margin:5px 2px;cursor:pointer;
+}
+button.secondary{background:#334155}
+button.green{background:#059669}
+button.red{background:#be123c}
+button:active{transform:scale(.97)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.score{font-size:27px;font-weight:bold;text-align:center}
-.timer{font-size:42px;text-align:center;color:#facc15;font-weight:bold}
-.event{background:#101322;padding:11px;border-radius:9px;margin:8px 0;overflow-wrap:anywhere}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{
+ background:#0d1529;padding:13px;border-radius:12px;
+ text-align:center;min-width:0;
+}
+.metric small{color:#94a3b8;font-size:11px}
+.score{font-size:25px;font-weight:bold;margin-top:7px}
+.auto-score{
+ font-size:36px;color:#4ade80;text-align:center;
+ font-weight:bold;padding:8px;
+}
+.timer{
+ font-size:48px;text-align:center;
+ color:#facc15;font-weight:bold;
+}
+.event{
+ background:#0c1428;padding:11px;border-radius:10px;
+ margin:8px 0;overflow-wrap:anywhere;font-size:13px;
+}
 .gift{border-left:4px solid #a78bfa}
 .comment{border-left:4px solid #38bdf8}
-#conexao{color:#facc15}
-.auto-score{font-size:34px;color:#4ade80;text-align:center;font-weight:bold}
+#conexao{color:#facc15;font-weight:bold}
+.muted{color:#94a3b8;font-size:12px}
+.live-frame{
+ width:100%;aspect-ratio:9/16;max-height:520px;
+ border:0;border-radius:13px;background:#050816;
+}
+.live-placeholder{
+ background:#080d1b;border-radius:13px;
+ aspect-ratio:9/16;max-height:520px;
+ display:flex;align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;color:#94a3b8;
+ padding:20px;
+}
+.pill{
+ display:inline-block;padding:5px 9px;
+ border-radius:20px;background:#164e3b;
+ color:#86efac;font-size:11px;font-weight:bold;
+}
+.bar{
+ height:9px;background:#334155;border-radius:20px;
+ overflow:hidden;margin:10px 0;
+}
+.bar div{height:100%;background:#8b5cf6;width:0%}
+.event-list{max-height:350px;overflow:auto}
+.top-user{
+ display:flex;justify-content:space-between;
+ gap:8px;padding:10px;background:#0c1428;
+ border-radius:9px;margin:7px 0;font-size:13px;
+}
+.section-title{display:flex;justify-content:space-between;align-items:center}
+footer{text-align:center;color:#64748b;font-size:11px;padding:20px}
+a{color:#c4b5fd}
 </style>
 </head>
+
 <body>
 
-<h1>⚔️ Battle Analyzer Pro</h1>
-<p style="text-align:center">Painel de batalha TikTok</p>
+<header>
+ <h1>⚔️ BATTLE ANALYZER PRO</h1>
+ <p>Central profissional de análise TikTok LIVE</p>
+ <span class="pill" id="selo">AGUARDANDO CONEXÃO</span>
+</header>
 
 <div class="card">
-<h3>📡 Acompanhamento da LIVE</h3>
-<label>Perfil público</label>
-<input id="perfil" value="jvdo71">
-<button onclick="conectar()">Conectar à LIVE</button>
-<button onclick="desconectar()">Desconectar</button>
-<p id="conexao">Verificando servidor...</p>
-<p id="status">Aguardando conexão</p>
-</div>
-
-<div class="card">
-<h3>🏆 Pontuação automática</h3>
-<div class="auto-score" id="pontuacao">0</div>
-<p style="text-align:center;color:#4ade80">Pontos estimados pelos presentes</p>
-<p id="atualizacao" style="text-align:center;color:#aaa;font-size:12px">Aguardando dados...</p>
+ <h3>📡 Conectar à LIVE</h3>
+ <label>Usuário do TikTok</label>
+ <input id="perfil" value="jvdo71" placeholder="@usuario">
+ <button class="green" onclick="conectar()">⚡ Conectar LIVE</button>
+ <button class="red" onclick="desconectar()">Desconectar</button>
+ <p id="conexao">Verificando servidor...</p>
+ <p id="status" class="muted">Aguardando conexão</p>
 </div>
 
 <div class="card">
-<h3>🎁 Presentes recebidos</h3>
-<div class="grid">
-<div><small>Eventos de presentes</small><div class="score" id="totalPresentes">0</div></div>
-<div><small>Comentários</small><div class="score" id="totalComentarios">0</div></div>
-</div>
-<div id="presentes">Aguardando presentes...</div>
-</div>
-
-<div class="card">
-<h3>💬 Comentários da LIVE</h3>
-<div id="comentarios">Aguardando comentários...</div>
-</div>
-
-<div class="card">
-<h3>🏆 Placar da batalha</h3>
-<div class="grid">
-<div>
-<label>Meu lado</label>
-<div class="score" id="s1">0</div>
-</div>
-<div>
-<label>Adversário</label>
-<input id="inimigo" type="number" value="0">
-<div class="score" id="s2">0</div>
-</div>
-</div>
-<p id="diferenca">Diferença: 0 pontos</p>
+ <div class="section-title">
+  <h3>📺 Transmissão ao vivo</h3>
+  <span class="pill" id="liveStatus">OFFLINE</span>
+ </div>
+ <div id="playerArea" class="live-placeholder">
+  <div style="font-size:45px">▶️</div>
+  <b>Player experimental</b>
+  <p class="muted">Conecte uma LIVE para tentar carregar a transmissão.</p>
+ </div>
+ <button class="secondary" onclick="abrirTikTok()">Abrir LIVE no TikTok ↗</button>
+ <p class="muted">Se o TikTok bloquear a reprodução incorporada, use o botão acima.</p>
 </div>
 
 <div class="card">
-<h3>⏱️ Cronômetro</h3>
-<div class="timer" id="tempo">05:00</div>
-<button onclick="iniciar()">Iniciar</button>
-<button onclick="pausar()">Pausar</button>
-<button onclick="resetar()">Reiniciar</button>
-<p id="alerta">Aguardando início...</p>
+ <h3>🏆 Pontuação automática</h3>
+ <div class="auto-score" id="pontuacao">0</div>
+ <p class="muted" style="text-align:center">Pontos estimados pelos presentes</p>
+ <p id="atualizacao" class="muted" style="text-align:center">Aguardando dados...</p>
 </div>
 
 <div class="card">
-<h3>🎁 Calculadora de presentes</h3>
-<label>Seu limite de moedas</label>
-<input id="limite" type="number" placeholder="Ex.: 1000">
-<label>Moedas por presente</label>
-<input id="custo" type="number" value="100">
-<label>Pontos por presente</label>
-<input id="pontos" type="number" value="100">
-<button onclick="calcular()">Calcular combinação</button>
-<div id="resultado">Informe seu limite para calcular.</div>
+ <h3>⚔️ Placar da batalha</h3>
+ <p id="adversario" style="text-align:center;color:#c4b5fd">Adversário: aguardando dados</p>
+ <div class="grid">
+  <div class="metric">
+   <small>Meu lado</small>
+   <div class="score" id="s1" style="color:#4ade80">0</div>
+  </div>
+  <div class="metric">
+   <small>Adversário</small>
+   <div class="score" id="s2" style="color:#facc15">0</div>
+  </div>
+ </div>
+ <div class="bar"><div id="barra"></div></div>
+ <p id="diferenca" class="muted" style="text-align:center">Aguardando placar</p>
+ <label>Pontuação manual do adversário (opcional)</label>
+ <input id="inimigo" type="number" value="0">
 </div>
+
+<div class="card">
+ <h3>📊 Estatísticas da LIVE</h3>
+ <div class="three">
+  <div class="metric">
+   <small>Presentes</small>
+   <div class="score" id="totalPresentes">0</div>
+  </div>
+  <div class="metric">
+   <small>Comentários</small>
+   <div class="score" id="totalComentarios">0</div>
+  </div>
+  <div class="metric">
+   <small>Eventos</small>
+   <div class="score" id="totalEventos">0</div>
+  </div>
+ </div>
+</div>
+
+<div class="card">
+ <h3>🎁 Presentes recebidos</h3>
+ <div id="presentes" class="event-list">
+  Aguardando presentes...
+ </div>
+</div>
+
+<div class="card">
+ <h3>💬 Comentários ao vivo</h3>
+ <div id="comentarios" class="event-list">
+  Aguardando comentários...
+ </div>
+</div>
+
+<div class="card">
+ <h3>🥇 Ranking de apoiadores</h3>
+ <div id="ranking">Aguardando presentes...</div>
+</div>
+
+<div class="card">
+ <h3>⏱️ Cronômetro da batalha</h3>
+ <div class="timer" id="tempo">05:00</div>
+ <div class="grid">
+  <button class="green" onclick="iniciar()">Iniciar</button>
+  <button class="secondary" onclick="pausar()">Pausar</button>
+ </div>
+ <button class="red" onclick="resetar()">Reiniciar</button>
+ <p id="alerta" style="text-align:center;color:#facc15">Aguardando início...</p>
+</div>
+
+<div class="card">
+ <h3>🎁 Calculadora de presentes</h3>
+ <label>Seu limite de moedas</label>
+ <input id="limite" type="number" placeholder="Ex.: 1000">
+ <label>Moedas por presente</label>
+ <input id="custo" type="number" value="100">
+ <label>Pontos estimados por presente</label>
+ <input id="pontos" type="number" value="100">
+ <button onclick="calcular()">Calcular combinação</button>
+ <div id="resultado" class="event">Informe seu limite para calcular.</div>
+</div>
+
+<div class="card">
+ <h3>🧾 Histórico de eventos</h3>
+ <button class="secondary" onclick="limparEventos()">Limpar histórico da tela</button>
+ <div id="historico" class="event-list muted">Nenhum evento ainda.</div>
+</div>
+
+<footer>
+ Battle Analyzer Pro • Painel experimental de análise
+</footer>
 
 <script>
 const API="https://battle-analyzer-pro.onrender.com";
+
 let segundos=300;
 let intervalo=null;
 let pontuacaoAtual=0;
+let perfilAtual="";
+let ultimoHistorico=[];
+let rankingUsuarios={};
+let eventosRecebidos=[];
+
+function numero(v){
+ return Number(v)||0;
+}
+
+function formatar(v){
+ return numero(v).toLocaleString("pt-BR");
+}
+
+function escapar(v){
+ const d=document.createElement("div");
+ d.textContent=String(v??"");
+ return d.innerHTML;
+}
 
 async function conectar(){
  const perfil=document.getElementById("perfil").value.trim().replace("@","");
- if(!perfil){alert("Digite o perfil");return;}
+ if(!perfil){alert("Digite o perfil do TikTok");return;}
+
+ perfilAtual=perfil;
  document.getElementById("status").textContent="Solicitando conexão...";
+ carregarPlayer(perfil);
+
  try{
   const r=await fetch(API+"/api/connect",{
    method:"POST",
@@ -115,7 +272,7 @@ async function conectar(){
   document.getElementById("status").textContent=d.message||d.error||"Resposta recebida";
   atualizar();
  }catch(e){
-  document.getElementById("status").textContent="Erro ao conectar";
+  document.getElementById("status").textContent="Erro ao conectar. Verifique o servidor.";
  }
 }
 
@@ -124,9 +281,29 @@ async function desconectar(){
   const r=await fetch(API+"/api/disconnect",{method:"POST"});
   const d=await r.json();
   document.getElementById("status").textContent=d.message||"Desconectado";
+  document.getElementById("conexao").textContent="🟡 Desconectado";
+  document.getElementById("selo").textContent="DESCONECTADO";
+  document.getElementById("liveStatus").textContent="OFFLINE";
  }catch(e){
   document.getElementById("status").textContent="Erro ao desconectar";
  }
+}
+
+function carregarPlayer(perfil){
+ const area=document.getElementById("playerArea");
+ const url="https://www.tiktok.com/@"+encodeURIComponent(perfil)+"/live";
+
+ area.innerHTML=
+ '<iframe class="live-frame" src="'+url+
+ '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+
+ document.getElementById("liveStatus").textContent="TENTANDO ABRIR";
+}
+
+function abrirTikTok(){
+ const perfil=perfilAtual||document.getElementById("perfil").value.trim().replace("@","");
+ if(!perfil){alert("Digite um perfil primeiro.");return;}
+ window.open("https://www.tiktok.com/@"+encodeURIComponent(perfil)+"/live","_blank");
 }
 
 async function atualizar(){
@@ -135,22 +312,56 @@ async function atualizar(){
   const s=await r.json();
 
   document.getElementById("conexao").textContent=
-   s.connected?"🟢 LIVE CONECTADA":"🟡 "+s.message;
+   s.connected?"🟢 LIVE CONECTADA":"🟡 "+(s.message||"Aguardando conexão");
 
   document.getElementById("status").textContent=
-   s.profile?"Perfil: @"+s.profile:s.message;
+   s.profile?"Perfil conectado: @"+s.profile:(s.message||"");
 
-  pontuacaoAtual=Number(s.score)||0;
-  document.getElementById("pontuacao").textContent=
-   pontuacaoAtual.toLocaleString("pt-BR");
+  document.getElementById("selo").textContent=
+   s.connected?"LIVE CONECTADA":"AGUARDANDO";
 
-  document.getElementById("s1").textContent=
-   pontuacaoAtual.toLocaleString("pt-BR");
+  if(s.connected){
+   document.getElementById("liveStatus").textContent="CONECTADA";
+   if(s.profile && s.profile!==perfilAtual){
+    perfilAtual=s.profile;
+    document.getElementById("perfil").value=s.profile;
+    carregarPlayer(s.profile);
+   }
+  }
+
+  pontuacaoAtual=numero(s.score);
+  document.getElementById("pontuacao").textContent=formatar(pontuacaoAtual);
+
+  let minhaPontuacao=Number.isFinite(Number(s.battle_my_score))?
+   Number(s.battle_my_score):pontuacaoAtual;
+
+  let adversarioAutomatico=Number(s.battle_opponent_score);
+  let adversarioManual=numero(document.getElementById("inimigo").value);
+
+  let adversarioTemDado=s.battle_opponent_score!==null &&
+   s.battle_opponent_score!==undefined;
+
+  let placarAdversario=adversarioTemDado?
+   adversarioAutomatico:adversarioManual;
+
+  document.getElementById("s1").textContent=formatar(minhaPontuacao);
+  document.getElementById("s2").textContent=formatar(placarAdversario);
+
+  document.getElementById("adversario").textContent=
+   s.battle_opponent?"Adversário: "+s.battle_opponent:
+   (s.battle_active?"Batalha ativa":"Adversário: aguardando dados");
+
+  let total=minhaPontuacao+placarAdversario;
+  let porcentagem=total>0?(minhaPontuacao/total)*100:0;
+  document.getElementById("barra").style.width=porcentagem+"%";
+
+  document.getElementById("diferenca").textContent=
+   minhaPontuacao>=placarAdversario?
+   "Você está na frente por "+formatar(minhaPontuacao-placarAdversario)+" pontos":
+   "Faltam "+formatar(placarAdversario-minhaPontuacao)+" pontos para virar";
 
   document.getElementById("atualizacao").textContent=
-   "Atualizado: "+new Date().toLocaleTimeString("pt-BR");
-
-  placar();
+   "Atualizado às "+new Date().toLocaleTimeString("pt-BR");
 
  }catch(e){
   document.getElementById("conexao").textContent="🔴 Servidor indisponível";
@@ -164,45 +375,80 @@ async function atualizar(){
  }catch(e){}
 }
 
-function seguro(v){
- const d=document.createElement("div");
- d.textContent=String(v??"");
- return d.innerHTML;
-}
-
 function mostrarEventos(lista){
  const presentes=lista.filter(e=>e.type==="gift");
  const comentarios=lista.filter(e=>e.type==="comment");
 
  document.getElementById("totalPresentes").textContent=presentes.length;
  document.getElementById("totalComentarios").textContent=comentarios.length;
+ document.getElementById("totalEventos").textContent=lista.length;
 
  document.getElementById("presentes").innerHTML=presentes.length?
  presentes.slice().reverse().map(e=>
- `<div class="event gift">🎁 <b>${seguro(e.gift)}</b><br>
- De: ${seguro(e.user)}<br>
- Quantidade: ${Number(e.count)||1}<br>
- Pontos estimados: ${Number(e.points)||0}</div>`
+ '<div class="event gift">🎁 <b>'+escapar(e.gift)+'</b><br>'+
+ 'De: '+escapar(e.user)+'<br>'+
+ 'Quantidade: '+formatar(e.count||1)+'<br>'+
+ 'Pontos estimados: '+formatar(e.points)+'</div>'
  ).join(""):"Nenhum presente recebido ainda.";
 
  document.getElementById("comentarios").innerHTML=comentarios.length?
  comentarios.slice().reverse().map(e=>
- `<div class="event comment">💬 <b>${seguro(e.user)}</b><br>${seguro(e.comment)}</div>`
+ '<div class="event comment">💬 <b>'+escapar(e.user)+'</b><br>'+
+ escapar(e.comment)+'</div>'
  ).join(""):"Nenhum comentário recebido ainda.";
+
+ atualizarRanking(presentes);
+ atualizarHistorico(lista);
+}
+
+function atualizarRanking(presentes){
+ rankingUsuarios={};
+
+ presentes.forEach(e=>{
+  let nome=String(e.user||"Usuário");
+  rankingUsuarios[nome]=(rankingUsuarios[nome]||0)+numero(e.points);
+ });
+
+ let ranking=Object.entries(rankingUsuarios)
+  .sort((a,b)=>b[1]-a[1]).slice(0,10);
+
+ document.getElementById("ranking").innerHTML=ranking.length?
+ ranking.map((u,i)=>
+ '<div class="top-user"><span>'+(i+1)+'. 🏅 '+escapar(u[0])+
+ '</span><b>'+formatar(u[1])+' pts</b></div>'
+ ).join(""):"Ainda não há dados para o ranking.";
+}
+
+function atualizarHistorico(lista){
+ let novos=lista.slice(-30).reverse();
+
+ document.getElementById("historico").innerHTML=novos.length?
+ novos.map(e=>{
+  if(e.type==="gift"){
+   return '<div class="event gift">🎁 '+escapar(e.user)+
+    ' enviou '+escapar(e.gift)+'</div>';
+  }
+  if(e.type==="comment"){
+   return '<div class="event comment">💬 '+escapar(e.user)+
+    ': '+escapar(e.comment)+'</div>';
+  }
+  return '<div class="event">📊 '+escapar(e.type)+'</div>';
+ }).join(""):"Nenhum evento ainda.";
+}
+
+function limparEventos(){
+ document.getElementById("historico").textContent="Histórico da tela limpo. Os dados do servidor continuam preservados.";
 }
 
 function placar(){
  let a=pontuacaoAtual;
- let b=Number(document.getElementById("inimigo").value)||0;
-
- document.getElementById("s1").textContent=a.toLocaleString("pt-BR");
- document.getElementById("s2").textContent=b.toLocaleString("pt-BR");
-
+ let b=numero(document.getElementById("inimigo").value);
+ document.getElementById("s1").textContent=formatar(a);
+ document.getElementById("s2").textContent=formatar(b);
  document.getElementById("diferenca").textContent=
- a>=b?"Você está na frente por "+(a-b).toLocaleString("pt-BR")+" pontos":
- "Faltam "+(b-a).toLocaleString("pt-BR")+" pontos para virar";
+ a>=b?"Você está na frente por "+formatar(a-b)+" pontos":
+ "Faltam "+formatar(b-a)+" pontos para virar";
 }
-
 document.getElementById("inimigo").addEventListener("input",placar);
 
 function mostrarTempo(){
@@ -216,11 +462,18 @@ function iniciar(){
  intervalo=setInterval(()=>{
   if(segundos>0)segundos--;
   mostrarTempo();
-  if(segundos===15)document.getElementById("alerta").textContent="⚠️ FALTAM 15 SEGUNDOS!";
-  if(segundos===5)document.getElementById("alerta").textContent="🚨 FALTAM 5 SEGUNDOS!";
+  if(segundos===15){
+   document.getElementById("alerta").textContent="⚠️ FALTAM 15 SEGUNDOS!";
+   if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  }
+  if(segundos===5){
+   document.getElementById("alerta").textContent="🚨 FALTAM 5 SEGUNDOS!";
+   if(navigator.vibrate)navigator.vibrate([300,100,300]);
+  }
   if(segundos===0){
    pausar();
    document.getElementById("alerta").textContent="🏁 TEMPO ENCERRADO!";
+   if(navigator.vibrate)navigator.vibrate([500,200,500]);
   }
  },1000);
 }
@@ -242,24 +495,25 @@ function calcular(){
  let custo=Number(document.getElementById("custo").value);
  let pontos=Number(document.getElementById("pontos").value);
 
- if(!limite||!custo||!pontos||limite<0||custo<=0||pontos<=0){
+ if(!Number.isFinite(limite)||limite<0||!custo||!pontos||custo<=0||pontos<=0){
   document.getElementById("resultado").textContent="Preencha os valores corretamente.";
   return;
  }
 
- let qtd=Math.floor(limite/custo),gasto=qtd*custo;
+ let qtd=Math.floor(limite/custo);
+ let gasto=qtd*custo;
 
  document.getElementById("resultado").innerHTML=
- "🎁 Presentes: <b>"+qtd+"</b><br>"+
- "🪙 Moedas utilizadas: <b>"+gasto+"</b><br>"+
- "🪙 Moedas restantes: <b>"+(limite-gasto)+"</b><br>"+
- "⭐ Pontos estimados: <b>"+(qtd*pontos)+"</b>";
+ "🎁 Presentes: <b>"+formatar(qtd)+"</b><br>"+
+ "🪙 Moedas utilizadas: <b>"+formatar(gasto)+"</b><br>"+
+ "🪙 Moedas restantes: <b>"+formatar(limite-gasto)+"</b><br>"+
+ "⭐ Pontos estimados: <b>"+formatar(qtd*pontos)+"</b>";
 }
 
 mostrarTempo();
-placar();
 atualizar();
 setInterval(atualizar,4000);
 </script>
+
 </body>
 </html>
