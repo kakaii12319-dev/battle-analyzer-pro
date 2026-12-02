@@ -56,6 +56,30 @@ input,select{background:#080f20;border-color:#35466d}input:focus,select:focus{bo
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 
+
+<style id="ba-pro-arena-upgrade">
+/* Arena mode: placar central em destaque e animações leves */
+#baProDashboard{border-color:#6650b5;box-shadow:0 0 0 1px #8b5cf633,0 18px 50px #0009,0 0 34px #7c3aed25}
+#baProDashboard .ba-dash-battle{padding:clamp(16px,3vw,26px);margin-top:14px;background:radial-gradient(ellipse at 50% 0%,#26366b88,transparent 70%),linear-gradient(135deg,#090f22,#12132b);border-color:#4b5790;box-shadow:inset 0 0 28px #22d3ee0c}
+#baProDashboard .ba-dash-battle-top{font-size:13px;letter-spacing:1px}
+#baProDashboard .ba-dash-score{margin:22px 0;gap:clamp(8px,3vw,24px)}
+#baProDashboard .ba-dash-score strong{display:inline-block;font-size:clamp(34px,8vw,58px);line-height:1.05;text-shadow:0 0 18px currentColor;animation:baScoreBreath 2.8s ease-in-out infinite}
+#baProDashboard .ba-dash-score span{font-size:11px;letter-spacing:1.5px;font-weight:800}
+#baProDashboard .ba-dash-vs{font-size:15px;color:#c4b5fd;text-shadow:0 0 15px #a78bfa;letter-spacing:2px}
+#baProDashboard .ba-dash-track{height:13px;border:1px solid #59638d;background:#202944;box-shadow:inset 0 2px 5px #0009}
+#baProDashboard .ba-dash-track div{background:linear-gradient(90deg,#22d3ee 0%,#8b5cf6 55%,#ec4899 100%);box-shadow:0 0 16px #8b5cf6aa;position:relative}
+#baProDashboard .ba-dash-track div:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff70,transparent);transform:translateX(-100%);animation:baSweep 2.4s linear infinite}
+#baProDashboard.ba-battle-live{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee33,0 0 35px #22d3ee22,0 18px 50px #0009}
+#baProDashboard.ba-battle-live .ba-dash-battle{border-color:#22d3ee88}
+#baProDashboard.ba-battle-live .ba-dash-battle-top b{color:#67e8f9}
+#baProDashboard .ba-dash-stat{transition:transform .25s,border-color .25s}
+#baProDashboard .ba-dash-stat:hover{transform:translateY(-3px);border-color:#6475b5}
+@keyframes baScoreBreath{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28)}}
+@keyframes baSweep{to{transform:translateX(100%)}}
+@media(max-width:480px){#baProDashboard .ba-dash-score{margin:18px 0}#baProDashboard .ba-dash-foot{font-size:10px}#baProDashboard .ba-dash-actions button{min-width:calc(50% - 5px)}}
+@media(prefers-reduced-motion:reduce){#baProDashboard .ba-dash-score strong,#baProDashboard .ba-dash-track div:after{animation:none!important}}
+</style>
+
 </head>
 <body>
 <header><h1>⚔️ BATTLE ANALYZER PRO</h1><p>Central profissional de análise TikTok LIVE</p><span class="pill" id="selo">AGUARDANDO CONEXÃO</span></header>
@@ -406,6 +430,11 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
  function clock(){byId("baDashClock").textContent=new Date().toLocaleTimeString("pt-BR");}
  refresh();clock();setInterval(refresh,1500);setInterval(clock,1000);
 })();
+</script>
+
+
+<script id="ba-pro-arena-state">
+(()=>{const root=document.getElementById("baProDashboard"),state=document.getElementById("baDashState");if(!root||!state)return;const sync=()=>{const live=state.textContent.includes("BATALHA ATIVA");root.classList.toggle("ba-battle-live",live);};sync();new MutationObserver(sync).observe(state,{childList:true,characterData:true,subtree:true});})();
 </script>
 
 </body>
