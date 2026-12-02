@@ -1,752 +1,484 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import (
-    ConnectEvent,
-    GiftEvent,
-    CommentEvent,
-    LinkMicBattleEvent,
-    LinkMicArmiesEvent
+    ConnectEvent, GiftEvent, CommentEvent,
+    LinkMicBattleEvent, LinkMicArmiesEvent
 )
 import asyncio
+import json
+import sqlite3
+import time
+from datetime import datetime, timezone
 
 app = FastAPI(title="Battle Analyzer Pro")
-
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    CORSMiddleware, allow_origins=["*"],
+    allow_methods=["*"], allow_headers=["*"],
 )
 
+DB_PATH = "battle_analyzer.db"
 client = None
 task = None
 events = []
 score = 0
-
 battle_hosts = {}
 battle_scores = {}
-
-# Campos que podem representar a pontuação da batalha.
-# diamond_score não é usado como placar do PK.
+ranking_users = {}
+battle_started_at = None
+last_lead = None
+last_battle_signature = None
 SCORE_KEYS = {
-    "hostscore",
-    "host_score",
-    "hostScore",
-    "score",
-    "total_score",
-    "totalScore",
-    "battle_score",
-    "battleScore",
-    "total_points",
-    "totalPoints",
+    "hostscore", "host_score", "hostScore", "score",
+    "total_score", "totalScore", "battle_score",
+    "battleScore", "total_points", "totalPoints",
 }
-
 status = {
-    "connected": False,
-    "profile": None,
-    "message": "Aguardando conexão",
-    "score": 0,
-    "battle_active": False,
-    "battle_opponent": None,
-    "battle_my_score": None,
-    "battle_opponent_score": None,
-    "battle_debug": {}
+    "connected": False, "profile": None,
+    "message": "Aguardando conexão", "score": 0,
+    "battle_active": False, "battle_opponent": None,
+    "battle_my_score": None, "battle_opponent_score": None,
+    "battle_debug": {}, "connected_at": None,
+    "gift_count": 0, "comment_count": 0, "event_count": 0,
 }
 
+def db():
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    return con
 
-# --------------------------------------------------
-# FUNÇÕES BÁSICAS
-# --------------------------------------------------
+def init_db():
+    with db() as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS profiles (
+            username TEXT PRIMARY KEY, created_at TEXT NOT NULL)""")
+        con.execute("""CREATE TABLE IF NOT EXISTS battles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, profile TEXT,
+            opponent TEXT, my_score INTEGER, opponent_score INTEGER,
+            result TEXT, started_at TEXT, ended_at TEXT)""")
 
-def limpar_nome(nome):
-    return str(nome or "").replace("@", "").strip().lower()
+init_db()
 
+def now():
+    return datetime.now(timezone.utc).isoformat()
 
 def registrar_evento(dados):
-    events.append(dados)
+    item = dict(dados)
+    item.setdefault("timestamp", now())
+    events.append(item)
+    if len(events) > 500:
+        del events[:-500]
+    status["event_count"] = len(events)
 
-    if len(events) > 200:
-        del events[:-200]
-
+def alerta(tipo, mensagem, extra=None):
+    registrar_evento({
+        "type": "alert", "alert_type": tipo,
+        "message": mensagem, "extra": extra or {}
+    })
 
 def obter(obj, campo, padrao=None):
     if isinstance(obj, dict):
         return obj.get(campo, padrao)
-
     try:
         return getattr(obj, campo, padrao)
     except Exception:
         return padrao
 
-
 def desembrulhar(obj):
     return obter(obj, "value", obj)
-
 
 def colecao_para_lista(valor):
     if isinstance(valor, dict):
         return list(valor.items())
-
     if isinstance(valor, (list, tuple)):
         return [(None, item) for item in valor]
-
     return []
-
 
 def numero_seguro(valor):
     try:
         if valor is None or isinstance(valor, bool):
             return None
-
         if isinstance(valor, str):
             valor = valor.strip().replace(",", "")
-
             if not valor:
                 return None
-
         return int(float(valor))
-
     except (TypeError, ValueError):
         return None
 
+def limpar_nome(nome):
+    return str(nome or "").replace("@", "").strip().lower()
 
 def obter_id(usuario):
     if not usuario:
         return ""
-
-    for campo in (
-        "user_id_str",
-        "user_id",
-        "anchor_id_str",
-        "id",
-    ):
+    for campo in ("user_id_str", "user_id", "anchor_id_str", "id"):
         valor = obter(usuario, campo)
-
         if valor is not None:
             return str(valor)
-
     return ""
-
 
 def dados_usuario(usuario):
     usuario = desembrulhar(usuario)
-
     return {
         "id": obter_id(usuario),
-        "username": (
-            obter(usuario, "display_id")
-            or obter(usuario, "unique_id")
-            or obter(usuario, "username")
-            or ""
-        ),
-        "nickname": (
-            obter(usuario, "nick_name")
-            or obter(usuario, "nickname")
-            or obter(usuario, "display_name")
-            or ""
-        )
+        "username": obter(usuario, "display_id") or obter(usuario, "unique_id") or obter(usuario, "username") or "",
+        "nickname": obter(usuario, "nick_name") or obter(usuario, "nickname") or obter(usuario, "display_name") or ""
     }
 
-
-# --------------------------------------------------
-# DIAGNÓSTICO DOS OBJETOS DO TIKTOK
-# --------------------------------------------------
-
-def para_dict(obj, profundidade=5):
+def para_dict(obj, profundidade=4):
     if obj is None:
         return None
-
     if profundidade < 0:
         return str(obj)[:200]
-
     if isinstance(obj, (str, int, float, bool)):
         return obj
-
     if isinstance(obj, dict):
-        return {
-            str(k): para_dict(v, profundidade - 1)
-            for k, v in list(obj.items())[:50]
-        }
-
+        return {str(k): para_dict(v, profundidade-1) for k, v in list(obj.items())[:40]}
     if isinstance(obj, (list, tuple)):
-        return [
-            para_dict(v, profundidade - 1)
-            for v in list(obj)[:30]
-        ]
-
-    resultado = {}
-
-    # Primeiro tenta os atributos conhecidos.
-    campos = [
-        "user",
-        "value",
-        "user_id",
-        "user_id_str",
-        "anchor_id_str",
-        "display_id",
-        "nick_name",
-        "nickname",
-        "hostscore",
-        "host_score",
-        "hostScore",
-        "score",
-        "diamond_score",
-        "total_score",
-        "totalScore",
-        "battle_score",
-        "user_army",
-        "user_armies",
-        "team_id",
-        "team_total_score",
-        "team_users",
-        "armies",
-        "team_armies",
-        "anchors_info",
-        "points",
-    ]
-
-    for campo in campos:
-        valor = obter(obj, campo)
-
-        if valor is not None:
-            resultado[campo] = para_dict(
-                valor, profundidade - 1
-            )
-
-    # Também tenta capturar os atributos internos.
+        return [para_dict(v, profundidade-1) for v in list(obj)[:25]]
+    result = {}
     try:
-        atributos = vars(obj)
+        attrs = vars(obj)
     except (TypeError, AttributeError):
-        atributos = {}
-
-    if atributos:
-        resultado["_atributos_internos"] = para_dict(
-            atributos, profundidade - 1
-        )
-
-    if not resultado:
-        resultado["tipo"] = type(obj).__name__
-        resultado["texto"] = str(obj)[:500]
-
-    return resultado
-
-
-# --------------------------------------------------
-# IDENTIFICAÇÃO DOS PARTICIPANTES
-# --------------------------------------------------
+        attrs = {}
+    for k, v in attrs.items():
+        if not k.startswith("_"):
+            result[k] = para_dict(v, profundidade-1)
+    if not result:
+        for k in ("user", "value", "hostscore", "host_score", "score",
+                  "user_army", "user_armies", "team_users", "team_total_score"):
+            v = obter(obj, k)
+            if v is not None:
+                result[k] = para_dict(v, profundidade-1)
+    return result or {"type": type(obj).__name__, "text": str(obj)[:300]}
 
 def atualizar_participantes(anchors):
     global battle_hosts
-
     encontrados = {}
-
     for chave, wrapper in colecao_para_lista(anchors):
         info = desembrulhar(wrapper)
-
-        usuario = (
-            obter(info, "user")
-            or obter(info, "anchor")
-            or obter(info, "host")
-        )
-
-        if not usuario:
-            usuario = info
-
+        usuario = obter(info, "user") or obter(info, "anchor") or obter(info, "host") or info
         dados = dados_usuario(usuario)
-
-        uid = dados["id"] or str(chave or "")
-
-        if not uid:
-            uid = obter_id(info)
-
-        if not uid:
-            continue
-
-        encontrados[uid] = {
-            "username": dados["username"],
-            "nickname": dados["nickname"]
-        }
-
+        uid = dados["id"] or str(chave or "") or obter_id(info)
+        if uid:
+            encontrados[uid] = {
+                "username": dados["username"],
+                "nickname": dados["nickname"]
+            }
     if encontrados:
         battle_hosts = encontrados
 
-
-# --------------------------------------------------
-# LEITURA DA PONTUAÇÃO
-# --------------------------------------------------
-
-def procurar_pontuacao(obj, profundidade=6):
-    """
-    Procura pontuação em campos conhecidos.
-    Não utiliza diamond_score para não confundir
-    presentes com pontos da batalha.
-    """
-
+def procurar_pontuacao(obj, profundidade=5):
     if obj is None or profundidade < 0:
         return None, None
-
-    # Procura campos de pontuação no nível atual.
     for campo in SCORE_KEYS:
         valor = obter(obj, campo)
-
-        if valor is not None:
-            numero = numero_seguro(valor)
-
-            if numero is not None:
-                return numero, campo
-
-    # Procura nos objetos internos.
+        n = numero_seguro(valor)
+        if n is not None:
+            return n, campo
     if isinstance(obj, dict):
-        valores = list(obj.values())
-
+        values = list(obj.values())
     elif isinstance(obj, (list, tuple)):
-        valores = list(obj)
-
+        values = list(obj)
     else:
         try:
-            valores = list(vars(obj).values())
+            values = list(vars(obj).values())
         except (TypeError, AttributeError):
-            valores = []
-
-        # Alguns objetos não expõem os dados por vars().
-        if not valores:
-            campos_internos = (
-                "value",
-                "user_army",
-                "user_armies",
-            )
-
-            valores = [
-                obter(obj, campo)
-                for campo in campos_internos
-            ]
-
-    for valor in valores:
-        pontos, campo = procurar_pontuacao(
-            valor, profundidade - 1
-        )
-
-        if pontos is not None:
-            return pontos, campo
-
+            values = [obter(obj, k) for k in ("value", "user_army", "user_armies")]
+    for value in values:
+        n, field = procurar_pontuacao(value, profundidade-1)
+        if n is not None:
+            return n, field
     return None, None
 
-
 def encontrar_id_no_objeto(obj, chave=None):
-    if chave is not None:
-        chave_texto = str(chave)
-
-        if chave_texto.isdigit():
-            return chave_texto
-
-    if obj is None:
-        return ""
-
-    for campo in (
-        "anchor_id_str",
-        "user_id_str",
-        "user_id",
-        "id",
-    ):
+    if chave is not None and str(chave).isdigit():
+        return str(chave)
+    for campo in ("anchor_id_str", "user_id_str", "user_id", "id"):
         valor = obter(obj, campo)
-
         if valor is not None:
             return str(valor)
-
-    usuario = obter(obj, "user")
-
-    if usuario:
-        uid = obter_id(usuario)
-
+    for campo in ("user", "user_army"):
+        uid = obter_id(obter(obj, campo))
         if uid:
             return uid
-
-    user_army = obter(obj, "user_army")
-
-    if user_army:
-        uid = obter_id(user_army)
-
-        if uid:
-            return uid
-
     return ""
 
-
 def atualizar_pontuacoes(armies, team_armies=None):
-    """
-    Atualiza os placares sem apagar os últimos valores válidos.
-    Procura também dentro de user_armies.
-    """
-
     diagnostico = []
-
-    fontes = [
-        ("armies", armies),
-        ("team_armies", team_armies),
-    ]
-
-    for nome_fonte, colecao in fontes:
+    for fonte, colecao in (("armies", armies), ("team_armies", team_armies)):
         for chave, wrapper in colecao_para_lista(colecao):
             army = desembrulhar(wrapper)
-
             uid = encontrar_id_no_objeto(army, chave)
-
             pontos, campo = procurar_pontuacao(army)
-
             diagnostico.append({
-                "fonte": nome_fonte,
-                "chave": str(chave),
-                "id_detectado": uid,
-                "pontos_encontrados": pontos,
-                "campo_encontrado": campo,
-                "dados": para_dict(army)
+                "source": fonte, "id": uid, "score": pontos,
+                "field": campo, "data": para_dict(army, 3)
             })
-
             if uid and pontos is not None:
                 battle_scores[uid] = pontos
-
-            # Verifica separadamente user_armies.
-            user_armies = (
-                obter(army, "user_armies")
-                or obter(army, "user_army")
-            )
-
-            for user_chave, user_wrapper in colecao_para_lista(
-                user_armies
-            ):
+            nested = obter(army, "user_armies") or obter(army, "user_army")
+            for user_key, user_wrapper in colecao_para_lista(nested):
                 user_info = desembrulhar(user_wrapper)
-
-                user_id = encontrar_id_no_objeto(
-                    user_info, user_chave
-                )
-
-                if not user_id:
-                    user_id = uid
-
-                user_pontos, user_campo = procurar_pontuacao(
-                    user_info
-                )
-
+                user_id = encontrar_id_no_objeto(user_info, user_key) or uid
+                user_points, user_field = procurar_pontuacao(user_info)
+                if user_id and user_points is not None:
+                    battle_scores[user_id] = user_points
                 diagnostico.append({
-                    "fonte": nome_fonte + ".user_armies",
-                    "chave": str(user_chave),
-                    "id_detectado": user_id,
-                    "pontos_encontrados": user_pontos,
-                    "campo_encontrado": user_campo,
-                    "dados": para_dict(user_info)
+                    "source": fonte + ".user_armies", "id": user_id,
+                    "score": user_points, "field": user_field,
+                    "data": para_dict(user_info, 3)
                 })
-
-                if user_id and user_pontos is not None:
-                    battle_scores[user_id] = user_pontos
-
     status["battle_debug"] = {
-        "participantes": battle_hosts.copy(),
-        "placares": battle_scores.copy(),
-        "armies_recebidos": diagnostico
+        "participants": battle_hosts.copy(),
+        "scores": battle_scores.copy(),
+        "armies": diagnostico[-30:]
     }
 
-    registrar_evento({
-        "type": "battle_armies_debug",
-        "dados": diagnostico
-    })
-
-
-# --------------------------------------------------
-# MONTAGEM DO PLACAR
-# --------------------------------------------------
-
 def atualizar_placar_batalha():
+    global last_lead
     username = limpar_nome(status.get("profile"))
-
-    meu_id = None
-
+    my_id = None
     for uid, info in battle_hosts.items():
-        nomes = [
+        if username and username in {
             limpar_nome(info.get("username")),
             limpar_nome(info.get("nickname"))
-        ]
-
-        if username and username in nomes:
-            meu_id = uid
+        }:
+            my_id = uid
             break
-
-    if meu_id is None:
+    if my_id is None:
         status["battle_my_score"] = None
         status["battle_opponent_score"] = None
         return
+    mine = battle_scores.get(my_id)
+    opponents = [uid for uid in battle_hosts if uid != my_id]
+    status["battle_my_score"] = mine
+    if opponents:
+        oid = opponents[0]
+        info = battle_hosts.get(oid, {})
+        status["battle_opponent"] = info.get("nickname") or info.get("username") or "Oponente"
+        status["battle_opponent_score"] = battle_scores.get(oid)
+    else:
+        status["battle_opponent"] = None
+        status["battle_opponent_score"] = None
+    a, b = status["battle_my_score"], status["battle_opponent_score"]
+    if a is not None and b is not None:
+        lead = "me" if a > b else "opponent" if b > a else "tie"
+        if last_lead is not None and lead != last_lead:
+            alerta("turnaround", "O placar mudou: " + (
+                "você assumiu a liderança!" if lead == "me" else
+                "o adversário assumiu a liderança!" if lead == "opponent" else
+                "a batalha está empatada!"
+            ), {"my_score": a, "opponent_score": b})
+        last_lead = lead
 
-    status["battle_my_score"] = battle_scores.get(meu_id)
+def salvar_batalha(resultado_forcado=None):
+    global battle_started_at, last_battle_signature
+    if not battle_started_at:
+        return
+    a = status.get("battle_my_score") or 0
+    b = status.get("battle_opponent_score") or 0
+    opponent = status.get("battle_opponent") or "Adversário"
+    result = resultado_forcado or ("Vitória" if a > b else "Derrota" if b > a else "Empate")
+    with db() as con:
+        con.execute("""INSERT INTO battles
+            (profile, opponent, my_score, opponent_score, result, started_at, ended_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (status.get("profile"), opponent, a, b, result, battle_started_at, now()))
+    registrar_evento({"type": "battle_finished", "opponent": opponent,
+                      "my_score": a, "opponent_score": b, "result": result})
+    battle_started_at = None
+    last_battle_signature = None
 
-    adversarios = [
-        uid for uid in battle_hosts
-        if uid != meu_id
-    ]
-
-    if adversarios:
-        opponent_id = adversarios[0]
-        info = battle_hosts.get(opponent_id, {})
-
-        status["battle_opponent"] = (
-            info.get("nickname")
-            or info.get("username")
-            or "Oponente"
-        )
-
-        status["battle_opponent_score"] = (
-            battle_scores.get(opponent_id)
-        )
-
-
-# --------------------------------------------------
-# ROTAS
-# --------------------------------------------------
+def processar_evento_batalha(event):
+    global battle_hosts, battle_scores, battle_started_at, last_battle_signature, last_lead
+    old_hosts = set(battle_hosts)
+    anchors = obter(event, "anchors_info")
+    atualizar_participantes(anchors)
+    new_hosts = set(battle_hosts)
+    if old_hosts and new_hosts and old_hosts != new_hosts:
+        if battle_started_at:
+            salvar_batalha()
+        battle_scores = {}
+        last_lead = None
+    if not battle_started_at and battle_hosts:
+        battle_started_at = now()
+        last_battle_signature = tuple(sorted(battle_hosts))
+        registrar_evento({"type": "battle_started", "participants": battle_hosts.copy()})
+    atualizar_pontuacoes(obter(event, "armies"), obter(event, "team_armies"))
+    status["battle_active"] = bool(battle_hosts)
+    atualizar_placar_batalha()
+    registrar_evento({"type": "battle", "participants": battle_hosts.copy(),
+                      "scores": battle_scores.copy(), "debug": para_dict(event, 3)})
 
 @app.get("/")
 def home():
-    return {
-        "app": "Battle Analyzer Pro",
-        "status": status
-    }
-
+    return {"app": "Battle Analyzer Pro", "status": status}
 
 @app.get("/api/health")
 def health():
-    return {
-        "ok": True,
-        "connected": status["connected"],
-        "profile": status["profile"]
-    }
-
+    return {"ok": True, "connected": status["connected"], "profile": status["profile"]}
 
 @app.get("/api/status")
 def get_status():
+    status["gift_count"] = sum(1 for e in events if e.get("type") == "gift")
+    status["comment_count"] = sum(1 for e in events if e.get("type") == "comment")
     return status
-
 
 @app.get("/api/events")
 def get_events():
-    return events[-100:]
+    return events[-150:]
 
+@app.get("/api/profiles")
+def get_profiles():
+    with db() as con:
+        rows = con.execute("SELECT username, created_at FROM profiles ORDER BY username").fetchall()
+    return [dict(r) for r in rows]
 
-# --------------------------------------------------
-# CONEXÃO COM TIKTOK
-# --------------------------------------------------
+@app.post("/api/profiles")
+def add_profile(data: dict):
+    username = limpar_nome(data.get("username"))
+    if not username:
+        return {"error": "Informe um usuário"}
+    with db() as con:
+        con.execute("INSERT OR IGNORE INTO profiles(username, created_at) VALUES(?, ?)", (username, now()))
+    return {"ok": True, "username": username}
+
+@app.delete("/api/profiles/{username}")
+def delete_profile(username: str):
+    username = limpar_nome(username)
+    with db() as con:
+        con.execute("DELETE FROM profiles WHERE username = ?", (username,))
+    return {"ok": True}
+
+@app.get("/api/history")
+def get_history(limit: int = 50):
+    with db() as con:
+        rows = con.execute("SELECT * FROM battles ORDER BY id DESC LIMIT ?", (max(1, min(limit, 200)),)).fetchall()
+    return [dict(r) for r in rows]
 
 @app.post("/api/connect")
 async def connect(data: dict):
-    global client, task, score
-    global battle_hosts, battle_scores, events
-
-    username = str(
-        data.get("username", "")
-    ).replace("@", "").strip()
-
+    global client, task, score, battle_hosts, battle_scores, events
+    global ranking_users, battle_started_at, last_lead
+    username = limpar_nome(data.get("username"))
     if not username:
         return {"error": "Informe um perfil"}
-
     if task and not task.done():
-        return {"error": "Já existe uma conexão ativa"}
-
+        return {"error": "Já existe uma conexão ativa. Desconecte antes de trocar de perfil."}
     score = 0
-    battle_hosts = {}
-    battle_scores = {}
-    events = []
-
+    battle_hosts, battle_scores, events, ranking_users = {}, {}, [], {}
+    battle_started_at = None
+    last_lead = None
     status.update({
-        "connected": False,
-        "profile": username,
-        "message": "Conectando...",
-        "score": 0,
-        "battle_active": False,
-        "battle_opponent": None,
-        "battle_my_score": None,
-        "battle_opponent_score": None,
-        "battle_debug": {}
+        "connected": False, "profile": username, "message": "Conectando...",
+        "score": 0, "battle_active": False, "battle_opponent": None,
+        "battle_my_score": None, "battle_opponent_score": None,
+        "battle_debug": {}, "connected_at": None,
+        "gift_count": 0, "comment_count": 0, "event_count": 0
     })
-
-    client = TikTokLiveClient(
-        unique_id="@" + username
-    )
-
-    # ----------------------------------------------
-    # CONECTADO
-    # ----------------------------------------------
+    add_profile({"username": username})
+    client = TikTokLiveClient(unique_id="@" + username)
 
     @client.on(ConnectEvent)
     async def on_connect(event):
-        status.update(
-            connected=True,
-            message="LIVE conectada!"
-        )
-
-        registrar_evento({
-            "type": "connected",
-            "profile": username
-        })
-
-    # ----------------------------------------------
-    # PRESENTES
-    # ----------------------------------------------
+        status.update(connected=True, message="LIVE conectada!", connected_at=now())
+        registrar_evento({"type": "connected", "profile": username})
+        alerta("connected", "Conectado à LIVE de @" + username)
 
     @client.on(GiftEvent)
     async def on_gift(event):
         global score
-
-        gift = event.gift
-
+        gift = getattr(event, "gift", None)
         if not gift:
             return
-
-        if gift.streakable and not event.repeat_end:
+        if getattr(gift, "streakable", False) and not getattr(event, "repeat_end", False):
             return
-
-        quantity = event.repeat_count or 1
-        coins = gift.diamond_count or 0
-        points = coins * quantity
-
+        quantity = getattr(event, "repeat_count", 1) or 1
+        coins = getattr(gift, "diamond_count", 0) or 0
+        points = int(coins) * int(quantity)
         score += points
         status["score"] = score
-
-        registrar_evento({
-            "type": "gift",
-            "user": getattr(
-                event.user, "nickname", ""
-            ),
-            "gift": gift.name,
-            "count": quantity,
-            "coins": coins,
-            "points": points
+        user = getattr(event, "user", None)
+        nickname = getattr(user, "nickname", None) or getattr(user, "unique_id", None) or "Usuário"
+        uid = obter_id(user) or nickname
+        entry = ranking_users.setdefault(uid, {
+            "user": nickname, "points": 0, "coins": 0, "gifts": 0
         })
-
-    # ----------------------------------------------
-    # COMENTÁRIOS
-    # ----------------------------------------------
+        entry["points"] += points
+        entry["coins"] += int(coins) * int(quantity)
+        entry["gifts"] += int(quantity)
+        registrar_evento({
+            "type": "gift", "user": nickname,
+            "gift": getattr(gift, "name", "Presente"),
+            "count": int(quantity), "coins": int(coins),
+            "points": points, "total_user_points": entry["points"]
+        })
+        if points >= 1000:
+            alerta("big_gift", f"Presente importante: {nickname} enviou {getattr(gift, 'name', 'presente')} ({points} pontos)", {"user": nickname, "points": points})
 
     @client.on(CommentEvent)
     async def on_comment(event):
+        user = getattr(event, "user", None)
         registrar_evento({
             "type": "comment",
-            "user": getattr(
-                event.user, "nickname", ""
-            ),
-            "comment": event.comment
+            "user": getattr(user, "nickname", None) or "Usuário",
+            "comment": getattr(event, "comment", "")
         })
-
-    # ----------------------------------------------
-    # INÍCIO / ATUALIZAÇÃO DA BATALHA
-    # ----------------------------------------------
 
     @client.on(LinkMicBattleEvent)
     async def on_battle(event):
-        global battle_hosts, battle_scores
-
-        participantes_anteriores = set(
-            battle_hosts.keys()
-        )
-
-        anchors = getattr(
-            event, "anchors_info", None
-        )
-
-        atualizar_participantes(anchors)
-
-        participantes_novos = set(
-            battle_hosts.keys()
-        )
-
-        # Só limpa os pontos quando os participantes mudam.
-        if (
-            participantes_anteriores
-            and participantes_novos
-            and participantes_anteriores != participantes_novos
-        ):
-            battle_scores = {}
-
-        armies = getattr(event, "armies", None)
-        team_armies = getattr(event, "team_armies", None)
-
-        atualizar_pontuacoes(
-            armies,
-            team_armies
-        )
-
-        status["battle_active"] = bool(battle_hosts)
-
-        atualizar_placar_batalha()
-
-        registrar_evento({
-            "type": "battle",
-            "participants": battle_hosts.copy(),
-            "scores": battle_scores.copy(),
-            "debug": para_dict(event)
-        })
-
-    # ----------------------------------------------
-    # ATUALIZAÇÃO DOS EXÉRCITOS
-    # ----------------------------------------------
+        processar_evento_batalha(event)
 
     @client.on(LinkMicArmiesEvent)
     async def on_armies(event):
-        anchors = getattr(
-            event, "anchors_info", None
-        )
-
-        atualizar_participantes(anchors)
-
-        armies = getattr(event, "armies", None)
-        team_armies = getattr(event, "team_armies", None)
-
-        atualizar_pontuacoes(
-            armies,
-            team_armies
-        )
-
+        anchors = obter(event, "anchors_info")
+        if anchors:
+            atualizar_participantes(anchors)
+        atualizar_pontuacoes(obter(event, "armies"), obter(event, "team_armies"))
         status["battle_active"] = bool(battle_hosts)
-
         atualizar_placar_batalha()
-
         registrar_evento({
-            "type": "battle_score",
-            "scores": battle_scores.copy(),
+            "type": "battle_score", "scores": battle_scores.copy(),
             "participants": battle_hosts.copy(),
-            "team_armies": para_dict(team_armies),
-            "evento_completo": para_dict(event)
+            "team_armies": para_dict(obter(event, "team_armies"), 3)
         })
 
-    # Inicia a conexão.
-    task = asyncio.create_task(client.start())
+    async def runner():
+        try:
+            await client.start()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            status.update(connected=False, message=f"Falha na conexão: {str(exc)[:180]}")
+            registrar_evento({"type": "error", "message": str(exc)[:300]})
+        finally:
+            status["connected"] = False
 
-    return {
-        "message": "Conexão iniciada",
-        "profile": username
-    }
-
-
-# --------------------------------------------------
-# DESCONECTAR
-# --------------------------------------------------
+    task = asyncio.create_task(runner())
+    return {"message": "Conexão iniciada", "profile": username}
 
 @app.post("/api/disconnect")
 async def disconnect():
     global client, task
-
     if client:
-        await client.disconnect()
-
+        try:
+            await client.disconnect()
+        except Exception:
+            pass
+    if task and not task.done():
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):
+            pass
     client = None
     task = None
-
+    if battle_started_at:
+        salvar_batalha()
     status.update({
-        "connected": False,
-        "message": "Desconectado",
-        "battle_active": False,
-        "battle_opponent": None,
-        "battle_my_score": None,
-        "battle_opponent_score": None
+        "connected": False, "message": "Desconectado",
+        "battle_active": False, "battle_opponent": None,
+        "battle_my_score": None, "battle_opponent_score": None
     })
-
-    return {
-        "message": "Desconectado"
-    }
+    return {"message": "Desconectado"}
