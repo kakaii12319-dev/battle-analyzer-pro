@@ -401,8 +401,8 @@ mostrarTempo();atualizar();carregarPerfis();carregarHistorico();setInterval(atua
       const battles=await fetch("https://battle-analyzer-pro.onrender.com/api/history?limit=200",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("history");return r.json()});
       battles.forEach(b=>rows.push(["batalha",b.profile||"",b.opponent||"", "Apoiadores: "+(b.supporters||[]).map(x=>x.user+" ("+x.points+" pts)").join(", "), "", "", "", b.result||"", (b.my_score??0)+" x "+(b.opponent_score??0), b.duration_seconds||0,b.ended_at||""]));
     }catch(e){alert("Não foi possível incluir o histórico completo de batalhas. Será exportada apenas a sessão atual.")}
-    const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
-    const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+    const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+    const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="battle-analyzer-relatorio-completo-"+new Date().toISOString().slice(0,10)+".csv";
     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
