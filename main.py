@@ -25,6 +25,7 @@ score = 0
 battle_hosts = {}
 battle_scores = {}
 ranking_users = {}
+battle_supporters = {}
 battle_started_at = None
 last_lead = None
 last_battle_signature = None
@@ -55,6 +56,11 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, profile TEXT,
             opponent TEXT, my_score INTEGER, opponent_score INTEGER,
             result TEXT, started_at TEXT, ended_at TEXT)""")
+        columns = {row["name"] for row in con.execute("PRAGMA table_info(battles)")}
+        if "supporters_json" not in columns:
+            con.execute("ALTER TABLE battles ADD COLUMN supporters_json TEXT NOT NULL DEFAULT '[]'")
+        if "duration_seconds" not in columns:
+            con.execute("ALTER TABLE battles ADD COLUMN duration_seconds INTEGER NOT NULL DEFAULT 0")
 
 init_db()
 
@@ -165,8 +171,7 @@ def atualizar_participantes(anchors):
                 "username": dados["username"],
                 "nickname": dados["nickname"]
             }
-    if encontrados:
-        battle_hosts = encontrados
+    battle_hosts = encontrados
 
 def procurar_pontuacao(obj, profundidade=5):
     if obj is None or profundidade < 0:
@@ -272,44 +277,79 @@ def atualizar_placar_batalha():
             ), {"my_score": a, "opponent_score": b})
         last_lead = lead
 
+def resultado_do_placar(a, b):
+    if a is None or b is None:
+        return "Finalizada"
+    return "Vitória" if a > b else "Derrota" if b > a else "Empate"
+
 def salvar_batalha(resultado_forcado=None):
-    global battle_started_at, last_battle_signature
+    global battle_started_at, last_battle_signature, battle_supporters
     if not battle_started_at:
-        return
-    a = status.get("battle_my_score") or 0
-    b = status.get("battle_opponent_score") or 0
+        return False
+    raw_a = status.get("battle_my_score")
+    raw_b = status.get("battle_opponent_score")
+    a = numero_seguro(raw_a)
+    b = numero_seguro(raw_b)
     opponent = status.get("battle_opponent") or "Adversário"
-    result = resultado_forcado or ("Vitória" if a > b else "Derrota" if b > a else "Empate")
+    result = resultado_forcado or resultado_do_placar(a, b)
+    started = battle_started_at
+    ended = now()
+    try:
+        started_dt = datetime.fromisoformat(started)
+        duration = max(0, int((datetime.fromisoformat(ended) - started_dt).total_seconds()))
+    except (TypeError, ValueError):
+        duration = 0
+    supporters = sorted(battle_supporters.values(), key=lambda x: x.get("points", 0), reverse=True)
     with db() as con:
         con.execute("""INSERT INTO battles
-            (profile, opponent, my_score, opponent_score, result, started_at, ended_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (status.get("profile"), opponent, a, b, result, battle_started_at, now()))
+            (profile, opponent, my_score, opponent_score, result, started_at, ended_at, supporters_json, duration_seconds)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (status.get("profile"), opponent, a or 0, b or 0, result, started, ended,
+             json.dumps(supporters[:20], ensure_ascii=False), duration))
     registrar_evento({"type": "battle_finished", "opponent": opponent,
-                      "my_score": a, "opponent_score": b, "result": result})
+                      "my_score": a, "opponent_score": b, "result": result,
+                      "duration_seconds": duration, "supporters": supporters[:10]})
     battle_started_at = None
     last_battle_signature = None
+    battle_supporters = {}
+    status["battle_active"] = False
+    return True
+
+def acao_batalha_finalizada(event):
+    action = obter(event, "action")
+    name = getattr(action, "name", None)
+    text = str(name or action or "").upper()
+    # Use nomes simbólicos do enum; não assume números específicos.
+    return any(token in text for token in ("END", "FINISH", "SETTLE", "RESULT"))
 
 def processar_evento_batalha(event):
-    global battle_hosts, battle_scores, battle_started_at, last_battle_signature, last_lead
-    old_hosts = set(battle_hosts)
+    global battle_hosts, battle_scores, battle_started_at, last_battle_signature, last_lead, battle_supporters
     anchors = obter(event, "anchors_info")
-    atualizar_participantes(anchors)
-    new_hosts = set(battle_hosts)
-    if old_hosts and new_hosts and old_hosts != new_hosts:
-        if battle_started_at:
-            salvar_batalha()
+    if anchors is not None:
+        atualizar_participantes(anchors)
+    atualizar_pontuacoes(obter(event, "armies"), obter(event, "team_armies"))
+    atualizar_placar_batalha()
+    action = obter(event, "action")
+    action_name = getattr(action, "name", None) or str(action or "")
+    battle_id = obter(event, "battle_id")
+    if acao_batalha_finalizada(event) and battle_started_at:
+        result_map = obter(event, "battle_result") or {}
+        registrar_evento({"type": "battle_end_signal", "action": str(action_name),
+                          "battle_id": battle_id, "result_data": para_dict(result_map, 3)})
+        salvar_batalha()
+        battle_hosts = {}
         battle_scores = {}
         last_lead = None
-    if not battle_started_at and battle_hosts:
+    elif battle_hosts and not battle_started_at:
         battle_started_at = now()
         last_battle_signature = tuple(sorted(battle_hosts))
-        registrar_evento({"type": "battle_started", "participants": battle_hosts.copy()})
-    atualizar_pontuacoes(obter(event, "armies"), obter(event, "team_armies"))
+        battle_supporters = {}
+        registrar_evento({"type": "battle_started", "participants": battle_hosts.copy(),
+                          "battle_id": battle_id})
     status["battle_active"] = bool(battle_hosts)
-    atualizar_placar_batalha()
     registrar_evento({"type": "battle", "participants": battle_hosts.copy(),
-                      "scores": battle_scores.copy(), "debug": para_dict(event, 3)})
+                      "scores": battle_scores.copy(), "action": str(action_name),
+                      "battle_id": battle_id, "debug": para_dict(event, 3)})
 
 @app.get("/")
 def home():
@@ -355,12 +395,40 @@ def delete_profile(username: str):
 def get_history(limit: int = 50):
     with db() as con:
         rows = con.execute("SELECT * FROM battles ORDER BY id DESC LIMIT ?", (max(1, min(limit, 200)),)).fetchall()
-    return [dict(r) for r in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["supporters"] = json.loads(item.pop("supporters_json", "[]") or "[]")
+        except (TypeError, ValueError):
+            item["supporters"] = []
+        result.append(item)
+    return result
+
+@app.get("/api/stats")
+def get_stats(profile: str = ""):
+    query = "SELECT result, COUNT(*) AS total FROM battles"
+    params = []
+    if profile:
+        query += " WHERE profile = ?"
+        params.append(limpar_nome(profile))
+    query += " GROUP BY result"
+    with db() as con:
+        rows = con.execute(query, params).fetchall()
+        total_row = con.execute("SELECT COUNT(*) AS total FROM battles" + (" WHERE profile = ?" if profile else ""), params).fetchone()
+        recent = con.execute("SELECT profile, opponent, my_score, opponent_score, result, ended_at FROM battles" + (" WHERE profile = ?" if profile else "") + " ORDER BY id DESC LIMIT 1", params).fetchone()
+    counts = {str(row["result"]): row["total"] for row in rows}
+    wins, losses, draws = counts.get("Vitória", 0), counts.get("Derrota", 0), counts.get("Empate", 0)
+    decided = wins + losses + draws
+    return {"total": total_row["total"], "wins": wins, "losses": losses, "draws": draws,
+            "finished_unknown": counts.get("Finalizada", 0),
+            "win_rate": round(wins / decided * 100, 1) if decided else 0,
+            "recent": dict(recent) if recent else None}
 
 @app.post("/api/connect")
 async def connect(data: dict):
     global client, task, score, battle_hosts, battle_scores, events
-    global ranking_users, battle_started_at, last_lead
+    global ranking_users, battle_started_at, last_lead, battle_supporters
     username = limpar_nome(data.get("username"))
     if not username:
         return {"error": "Informe um perfil"}
@@ -368,6 +436,7 @@ async def connect(data: dict):
         return {"error": "Já existe uma conexão ativa. Desconecte antes de trocar de perfil."}
     score = 0
     battle_hosts, battle_scores, events, ranking_users = {}, {}, [], {}
+    battle_supporters = {}
     battle_started_at = None
     last_lead = None
     status.update({
@@ -408,6 +477,11 @@ async def connect(data: dict):
         entry["points"] += points
         entry["coins"] += int(coins) * int(quantity)
         entry["gifts"] += int(quantity)
+        if battle_started_at:
+            battle_entry = battle_supporters.setdefault(uid, {"user": nickname, "points": 0, "coins": 0, "gifts": 0})
+            battle_entry["points"] += points
+            battle_entry["coins"] += int(coins) * int(quantity)
+            battle_entry["gifts"] += int(quantity)
         registrar_evento({
             "type": "gift", "user": nickname,
             "gift": getattr(gift, "name", "Presente"),
